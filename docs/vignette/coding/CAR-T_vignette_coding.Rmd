@@ -524,7 +524,7 @@ combined_plot <- deeploc_heatmap + topology_plot +
 
 print(combined_plot)
 
-# ggsave("cartcontent/results/HER2_analysis/figures_paper2026/her2_localization_topology_epitopes.pdf",
+# ggsave("results/HER2_analysis/figures_paper2026/her2_localization_topology_epitopes.pdf",
 #        combined_plot, width = 20, height = 8)
 ```
 
@@ -683,7 +683,7 @@ expression_plot <- ggplot(combined_data,
 
 print(expression_plot)
 
-# ggsave("../../results/HER2_analysis/figures/her2_expression_gtex_tcga.pdf",
+# ggsave("results/HER2_analysis/figures_paper2026/her2_expression_gtex_tcga.pdf",
 #        expression_plot, width = 16, height = 8)
 ```
 
