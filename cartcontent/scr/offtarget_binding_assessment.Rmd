@@ -34,6 +34,7 @@ We built four independent, complementary lines of evidence:
 library(biomaRt)
 library(Biostrings)
 library(tidyverse)
+library(bio3d)
 
 options(timeout = 300)
 theme_set(theme_light())
@@ -92,6 +93,15 @@ aligned <- readAAStringSet(temp_output)
 unlink(c(temp_input, temp_output))
 
 cat("Alignment width:", unique(width(aligned)), "positions\n")
+```
+```{r}
+
+for (f in c("1N8Z_her2.pdb","1M6B_her3.pdb","2AHX_her4.pdb","1NQL_egfr.pdb")) {
+  pdb <- read.pdb(file.path(base_path, f))
+  ca  <- pdb$atom[pdb$atom$elety == "CA", ]
+  cat("\n", f, "\n")
+  print(ca[ca$resno %in% 540:640, c("resno","resid")])
+}
 ```
 
 ## Epitope Mapping and BLOSUM62 Scoring
@@ -296,6 +306,71 @@ align 1M6B and chain A and (resi 229-239 or resi 279-289) and name CA, 1S78 and 
 align 2AHX and chain A and (resi 226-236 or resi 276-286) and name CA, 1S78 and chain A and (resi 235-245 or resi 286-296) and name CA, cycles=0
 align 1NQL and chain A and (resi 229-239 or resi 280-290) and name CA, 1S78 and chain A and (resi 235-245 or resi 286-296) and name CA, cycles=0
 ```
+### Styling 
+```
+# ============ PERTUZUMAB session ============
+set_color pert_green, [0.333, 0.651, 0.188]
+
+hide everything
+
+# Epitope selections
+select ep_her2, 1S78 and chain A and (resi 235-245 or resi 286-296)
+select ep_her3, 1M6B and chain A and (resi 229-239 or resi 279-289)
+select ep_her4, 2AHX and chain A and (resi 226-236 or resi 276-286)
+select ep_egfr, 1NQL and chain A and (resi 229-239 or resi 280-290)
+
+# Context = contiguous range spanning both loops + ~30-residue flanks
+select context_her2, 1S78 and chain A and (resi 205-275 or resi 256-326)
+select context_her3, 1M6B and chain A and (resi 199-269 or resi 249-319)
+select context_her4, 2AHX and chain A and (resi 196-266 or resi 246-316)
+select context_egfr, 1NQL and chain A and (resi 199-269 or resi 250-320)
+
+# Show only the antigen context (antibody stays hidden)
+show cartoon, context_her2
+show cartoon, context_her3
+show cartoon, context_her4
+show cartoon, context_egfr
+
+# Context gray + transparent
+color gray80, all
+set cartoon_transparency, 0.7, context_her2 or context_her3 or context_her4 or context_egfr
+
+# Epitope green + opaque (LAST, overrides gray)
+color pert_green, ep_her2 or ep_her3 or ep_her4 or ep_egfr
+set cartoon_transparency, 0, ep_her2 or ep_her3 or ep_her4 or ep_egfr
+
+# Render settings
+bg_color white
+set ray_opaque_background, 0
+set orthoscopic, on
+set antialias, 2
+set ray_trace_mode, 0
+
+# Save one at a time
+disable all
+enable 1S78
+zoom ep_her2, buffer=20
+ray 2000, 2000
+png P_her2_epitope.png, dpi=600
+
+disable all
+enable 1M6B
+zoom ep_her3, buffer=20
+ray 2000, 2000
+png P_her3_epitope.png, dpi=600
+
+disable all
+enable 2AHX
+zoom ep_her4, buffer=20
+ray 2000, 2000
+png P_her4_epitope.png, dpi=600
+
+disable all
+enable 1NQL
+zoom ep_egfr, buffer=20
+ray 2000, 2000
+png P_egfr_epitope.png, dpi=600
+```
 
 **Results:**
 
@@ -339,6 +414,68 @@ align 1M6B and chain A and (resi 550-552 or resi 563-565 or resi 580-593) and na
 align 2AHX and chain A and (resi 548-550 or resi 561-563 or resi 578-591) and name CA, 1N8Z and chain C and (resi 558-560 or resi 571-573 or resi 588-603) and name CA, cycles=0
 align 1NQL and chain A and (resi 551-553 or resi 564-566 or resi 581-595) and name CA, 1N8Z and chain C and (resi 558-560 or resi 571-573 or resi 588-603) and name CA, cycles=0
 ```
+### Styling
+```
+# ============ TRASTUZUMAB -- figure ready ============
+set_color trast_pink, [1.000, 0.365, 0.561]
+
+hide everything
+
+# Context = contiguous span across the three epitope segments + ~30 aa flanks
+select context_her2, 1N8Z and chain C and resi 528-633
+select context_her3, 1M6B and chain A and resi 520-623
+select context_her4, 2AHX and chain A and resi 518-621
+select context_egfr, 1NQL and chain A and resi 521-625
+
+# Show only the antigen context (antibody stays hidden)
+show cartoon, context_her2
+show cartoon, context_her3
+show cartoon, context_her4
+show cartoon, context_egfr
+
+# Context gray + transparent
+color gray80, all
+set cartoon_transparency, 0.7, context_her2 or context_her3 or context_her4 or context_egfr
+
+# Epitope pink + opaque (LAST, overrides gray)
+color trast_pink, epitope_her2 or epitope_her3 or epitope_her4 or epitope_egfr
+set cartoon_transparency, 0, epitope_her2 or epitope_her3 or epitope_her4 or epitope_egfr
+
+# Render settings
+bg_color white
+set ray_opaque_background, 0
+set orthoscopic, on
+set antialias, 2
+set ray_trace_mode, 0
+
+# Save one at a time
+disable all
+enable 1N8Z
+zoom epitope_her2, buffer=20
+ray 2000, 2000
+png T_her2_epitope.png, dpi=600
+
+disable all
+enable 1M6B
+zoom epitope_her3, buffer=20
+ray 2000, 2000
+png T_her3_epitope.png, dpi=600
+
+disable all
+enable 2AHX
+zoom epitope_her4, buffer=20
+ray 2000, 2000
+png T_her4_epitope.png, dpi=600
+
+disable all
+enable 1NQL
+zoom epitope_egfr, buffer=20
+ray 2000, 2000
+png T_egfr_epitope.png, dpi=600
+
+```
+
+
 
 **Results:**
 
@@ -363,6 +500,34 @@ B-factors (temperature factors / Debye-Waller factors) measure how much each ato
 
 ## B-Factor Quantification
 
+Save teh non-aligned non-cropped PDB files.
+```
+reinitialize
+
+fetch 1S78
+fetch 1N8Z
+fetch 1M6B
+fetch 2AHX
+fetch 1NQL
+
+remove solvent
+remove organic
+
+# Keep only the antigen chain in each (HER2 = chain C in 1N8Z, chain A in 1S78)
+remove 1S78 and not chain A
+remove 1N8Z and not chain C
+remove 1M6B and not chain A
+remove 2AHX and not chain A
+remove 1NQL and not chain A
+
+# Set your output folder, then save in ORIGINAL frame -- no align anywhere above
+cd ~/Rprojects/biosurf2024/cartcontent/results/HER2_analysis/Pymol/
+save 1S78_her2.pdb, 1S78
+save 1N8Z_her2.pdb, 1N8Z
+save 1M6B_her3.pdb, 1M6B
+save 2AHX_her4.pdb, 2AHX
+save 1NQL_egfr.pdb, 1NQL
+```
 ```{r bfactor_analysis}
 parse_bfactors <- function(pdb_file, resi_ranges, protein_name) {
   lines <- readLines(pdb_file)
@@ -461,7 +626,7 @@ Antibody-antigen binding relies heavily on electrostatic complementarity. APBS (
 
 ```
 # Terminal/bash commands:
-cd ~/Rprojects/biosurf2024/cartcontent/results/HER2_analysis/Pymol
+cd ~/Rprojects/biosurf2024/cartcontent/results/HER2_analysis/Pymol 
 
 # Pertuzumab reference (HER2 from 1S78)
 pdb2pqr --ff=AMBER --apbs-input=1S78_her2.in 1S78_her2.pdb 1S78_her2.pqr
@@ -481,51 +646,62 @@ apbs 2AHX_her4.in
 apbs 1NQL_egfr.in
 ```
 
-## PyMOL: Export Epitope Coordinates
-
-Coordinates must be from the **unaligned** structures (matching APBS map coordinate frame).
-
-```
-# PyMOL — Pertuzumab epitope coordinates:
-# Export from the pertuzumab session (structures aligned to 1S78)
-stored.data = []
-iterate_state 1, ep_her2 and name CA, stored.data.append("%s,%s,%s,%.3f,%.3f,%.3f" % (chain, resi, resn, x, y, z))
-f = open(".../Pymol/her2_epitope_coords.csv", "w")
-f.write("chain,resi,resn,x,y,z\n")
-f.write("\n".join(stored.data))
-f.close()
-# (repeat for ep_her3, ep_her4, ep_egfr -> her3/her4/egfr_epitope_coords.csv)
-
-# PyMOL — Trastuzumab epitope coordinates:
-# HER2: export from trastuzumab session (1N8Z doesn't move since it's the reference)
-stored.data = []
-iterate_state 1, epitope_her2 and name CA, stored.data.append("%s,%s,%s,%.3f,%.3f,%.3f" % (chain, resi, resn, x, y, z))
-f = open(".../Pymol/tras_her2_epitope_coords.csv", "w")
-f.write("chain,resi,resn,x,y,z\n")
-f.write("\n".join(stored.data))
-f.close()
-
-# HER3/HER4/EGFR: load FRESH copies from saved PDBs (unaligned frame)
-load .../Pymol/1M6B_her3.pdb, her3_fresh
-load .../Pymol/2AHX_her4.pdb, her4_fresh
-load .../Pymol/1NQL_egfr.pdb, egfr_fresh
-
-stored.data = []
-iterate_state 1, her3_fresh and chain A and (resi 550-552 or resi 563-565 or resi 580-593) and name CA, stored.data.append("%s,%s,%s,%.3f,%.3f,%.3f" % (chain, resi, resn, x, y, z))
-f = open(".../Pymol/tras_her3_epitope_coords.csv", "w")
-f.write("chain,resi,resn,x,y,z\n")
-f.write("\n".join(stored.data))
-f.close()
-# (repeat for her4_fresh, egfr_fresh)
-
-delete her3_fresh
-delete her4_fresh
-delete egfr_fresh
-```
-
 ## R: APBS Quantification
 
+Check sequence - PDB offset
+```{r}
+check_offset <- function(aligned_seq_name, pdb_file, protein) {
+  # ungapped Ensembl sequence + its numbering (position in peptide)
+  aln <- as.character(aligned[[aligned_seq_name]])
+  aa  <- strsplit(aln, "")[[1]]
+  ens_pos <- cumsum(aa != "-")
+  ens <- tibble(ens_num = ens_pos[aa != "-"],
+                ens_aa  = aa[aa != "-"])
+
+  # PDB Ca residues: number + one-letter aa
+  pdb <- read.pdb(file.path(base_path, pdb_file))
+  ca  <- pdb$atom[pdb$atom$elety == "CA", ]
+  three2one <- bio3d::aa321(ca$resid)
+  pdbdf <- tibble(pdb_num = ca$resno, pdb_aa = three2one)
+
+  # try a range of constant offsets; score how many residues match
+  cat("\n", protein, "(", pdb_file, ")\n")
+  for (off in -40:40) {
+    merged <- inner_join(ens, pdbdf,
+                         by = c("ens_num" = "pdb_num"),
+                         suffix = c("", "")) %>%
+      mutate(pdb_num_shifted = ens_num) # placeholder
+    # match ens residue n against pdb residue (n - off)
+    m <- ens %>%
+      mutate(target = ens_num - off) %>%
+      inner_join(pdbdf, by = c("target" = "pdb_num"))
+    if (nrow(m) > 20) {
+      frac <- mean(m$ens_aa == m$pdb_aa)
+      if (frac > 0.95) {
+        cat("  offset =", off,
+            " (PDB_resno = Ensembl_pos -", off, "),",
+            "match:", round(frac, 3), "over", nrow(m), "residues\n")
+      }
+    }
+  }
+}
+
+check_offset("ERBB2_ENST00000269571", "1N8Z_her2.pdb", "HER2")
+check_offset("ERBB3_ENST00000267101", "1M6B_her3.pdb", "HER3")
+check_offset("ERBB4_ENST00000342788", "2AHX_her4.pdb", "HER4")
+check_offset("EGFR_ENST00000275493",  "1NQL_egfr.pdb", "EGFR")
+```
+
+
+
+
+
+
 ```{r apbs_functions}
+# --- Per-protein offset: PDB_resno = Ensembl_pos - offset (from the identity check) ---
+# HER2 exact over 581 residues; HER3/HER4/EGFR 99.8% over ~550-610 residues.
+pdb_offsets <- c(ERBB2 = 22, ERBB3 = 19, ERBB4 = 25, EGFR = 24)
+
 # --- DX file parser (handles scientific notation) ---
 read_dx <- function(filepath) {
   lines <- readLines(filepath)
@@ -581,7 +757,112 @@ get_potential <- function(dx_map, x, y, z) {
     v001*(1-fx)*(1-fy)*fz + v101*fx*(1-fy)*fz +
     v011*(1-fx)*fy*fz + v111*fx*fy*fz
 }
+
+# --- Epitope Ca coordinates, read straight from the unaligned PDBs ---
+get_epitope_coords <- function(pdb_file, resids, protein) {
+  pdb <- read.pdb(file.path(base_path, pdb_file))
+  sel <- pdb$atom$elety == "CA" & pdb$atom$resno %in% resids
+  tibble(protein = protein, resno = pdb$atom$resno[sel],
+         x = pdb$atom$x[sel], y = pdb$atom$y[sel], z = pdb$atom$z[sel])
+}
+
+# --- Canonical map derived from the SAME alignment as the BLOSUM step ---
+canon_map_from_alignment <- function(aligned, epitope_mapping, offsets) {
+  ens_pos_tbl <- map_dfr(names(aligned), function(nm) {
+    aa  <- strsplit(as.character(aligned[[nm]]), "")[[1]]
+    ens <- cumsum(aa != "-"); ens[aa == "-"] <- NA
+    tibble(transcript_id = nm, position = seq_along(aa), ens_num = ens)
+  })
+
+  epitope_mapping %>%
+    left_join(ens_pos_tbl, by = c("transcript_id", "position")) %>%
+    mutate(
+      gene = case_when(
+        str_detect(transcript_id, "ERBB2") ~ "ERBB2",
+        str_detect(transcript_id, "ERBB3") ~ "ERBB3",
+        str_detect(transcript_id, "ERBB4") ~ "ERBB4",
+        str_detect(transcript_id, "EGFR")  ~ "EGFR"
+      ),
+      protein = recode(gene, ERBB2 = "HER2", ERBB3 = "HER3",
+                             ERBB4 = "HER4", EGFR = "EGFR"),
+      resno = ens_num - offsets[gene]
+    ) %>%
+    select(protein, epitope, canonical_pos, resno)
+}
+
+all_canon      <- canon_map_from_alignment(aligned, epitope_mapping, pdb_offsets)
+pert_canon_map <- all_canon %>% filter(epitope == "P")
+tras_canon_map <- all_canon %>% filter(epitope == "T")
+
+# --- Run one epitope, matching on canonical position from the alignment map ---
+run_apbs_epitope <- function(epitope_name, structs, canon_map) {
+  potentials <- imap_dfr(structs, function(s, prot) {
+    m    <- read_dx(file.path(base_path, s$dx))
+    cmap <- canon_map %>% filter(protein == prot) %>% select(protein, resno, canonical_pos)
+    get_epitope_coords(s$pdb, unlist(s$segments), prot) %>%
+      left_join(cmap, by = c("protein", "resno")) %>%
+      rowwise() %>%
+      mutate(potential = get_potential(m, x, y, z)) %>%
+      ungroup()
+  })
+  her2 <- potentials %>% filter(protein == "HER2") %>% select(canonical_pos, her2 = potential)
+  map_dfr(c("HER3", "HER4", "EGFR"), function(prot) {
+    other <- potentials %>% filter(protein == prot) %>% select(canonical_pos, other = potential)
+    matched <- inner_join(her2, other, by = "canonical_pos") %>% drop_na(canonical_pos)
+    tibble(epitope = epitope_name,
+           comparison = paste0(prot, " vs HER2"),
+           correlation = cor(matched$her2, matched$other, use = "complete.obs"),
+           n_matched = nrow(matched))
+  })
+}
 ```
+Correlations
+
+```{r apbs_P}
+# ===== PERTUZUMAB =====
+pert_structs <- list(
+  HER2 = list(pdb = "1S78_her2.pdb", dx = "1S78_her2.pqr.dx", segments = list(235:245, 286:296)),
+  HER3 = list(pdb = "1M6B_her3.pdb", dx = "1M6B_her3.pqr.dx", segments = list(229:239, 279:289)),
+  HER4 = list(pdb = "2AHX_her4.pdb", dx = "2AHX_her4.pqr.dx", segments = list(226:236, 276:286)),
+  EGFR = list(pdb = "1NQL_egfr.pdb", dx = "1NQL_egfr.pqr.dx", segments = list(229:239, 280:290))
+)
+pert_correlations <- run_apbs_epitope("Pertuzumab", pert_structs, pert_canon_map)
+cat("=== Pertuzumab APBS correlations ===\n"); print(pert_correlations)
+```
+
+
+```{r apbs_T}
+# ===== TRASTUZUMAB =====
+tras_structs <- list(
+  HER2 = list(pdb = "1N8Z_her2.pdb", dx = "1N8Z_her2.pqr.dx", segments = list(558:560, 571:573, 588:603)),
+  HER3 = list(pdb = "1M6B_her3.pdb", dx = "1M6B_her3.pqr.dx", segments = list(550:552, 563:565, 580:593)),
+  HER4 = list(pdb = "2AHX_her4.pdb", dx = "2AHX_her4.pqr.dx", segments = list(548:550, 561:563, 578:591)),
+  EGFR = list(pdb = "1NQL_egfr.pdb", dx = "1NQL_egfr.pqr.dx", segments = list(551:553, 564:566, 581:595))
+)
+tras_correlations <- run_apbs_epitope("Trastuzumab", tras_structs, tras_canon_map)
+cat("=== Trastuzumab APBS correlations ===\n"); print(tras_correlations)
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ```{r apbs_pertuzumab}
 # ===== PERTUZUMAB APBS =====
@@ -683,13 +964,13 @@ print(tras_correlations)
 | Epitope | Comparison | Correlation | N matched |
 |---|---|---|---|
 | Pertuzumab | HER3 vs HER2 | 0.131 | 22 |
-| Pertuzumab | HER4 vs HER2 | 0.302 | 22 |
-| Pertuzumab | EGFR vs HER2 | -0.091 | 22 |
-| Trastuzumab | HER3 vs HER2 | 0.865* | **7** |
-| Trastuzumab | HER4 vs HER2 | -0.239 | 20 |
-| Trastuzumab | EGFR vs HER2 | 0.098 | 21 |
+| Pertuzumab | HER4 vs HER2 | 0.288 | 22 |
+| Pertuzumab | EGFR vs HER2 | -0.042 | 22 |
+| Trastuzumab | HER3 vs HER2 | 0.397* | **6** |
+| Trastuzumab | HER4 vs HER2 | 0.572 | 19 |
+| Trastuzumab | EGFR vs HER2 | 0.774 | 19 |
 
-*Based on only 7 positions; not statistically reliable.
+*Based on only 6 positions; not statistically reliable.
 
 # Combined Summary Tables {.tabset}
 
