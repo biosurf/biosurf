@@ -584,6 +584,38 @@ print(pert_bfactor_summary)
 cat("\n=== Trastuzumab epitope B-factors ===\n")
 print(tras_bfactor_summary)
 ```
+```{r}
+structure_vs_epitope <- function(pdb_file, resi_ranges, protein_name, epitope_name) {
+  lines <- readLines(file.path(base_path, pdb_file))
+  atom_lines <- lines[startsWith(lines, "ATOM")]
+  
+  ca <- tibble(
+    resi    = as.integer(str_trim(substr(atom_lines, 23, 26))),
+    atom    = str_trim(substr(atom_lines, 13, 16)),
+    bfactor = as.numeric(substr(atom_lines, 61, 66))
+  ) %>% filter(atom == "CA", bfactor > 0)
+  
+  ep <- ca$bfactor[ca$resi %in% resi_ranges]
+  
+  tibble(
+    protein        = protein_name,
+    epitope        = epitope_name,
+    epitope_mean_b = round(mean(ep), 2),
+    overall_mean_b = round(mean(ca$bfactor), 2),
+    ratio          = round(mean(ep) / mean(ca$bfactor), 2),
+    n_epitope      = length(ep)
+  )
+}
+
+bind_rows(
+  structure_vs_epitope("1M6B_her3.pdb", c(229:239, 279:289), "HER3", "P"),
+  structure_vs_epitope("2AHX_her4.pdb", c(226:236, 276:286), "HER4", "P"),
+  structure_vs_epitope("1NQL_egfr.pdb", c(229:239, 280:290), "EGFR", "P"),
+  structure_vs_epitope("1M6B_her3.pdb", c(550:552, 563:565, 580:593), "HER3", "T"),
+  structure_vs_epitope("2AHX_her4.pdb", c(548:550, 561:563, 578:591), "HER4", "T"),
+  structure_vs_epitope("1NQL_egfr.pdb", c(551:553, 564:566, 581:595), "EGFR", "T")
+)
+```
 
 ## Results
 
