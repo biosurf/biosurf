@@ -8,8 +8,9 @@ library(ggnewscale)
 options(timeout = 300)
 
 # Connect to Ensembl
-ensembl <- useEnsembl(biomart = "genes", dataset = "hsapiens_gene_ensembl", 
-                      mirror = "uswest")
+ensembl <- useEnsembl(biomart = "genes", 
+                      dataset = "hsapiens_gene_ensembl",
+                      version = 115)
 
 genes <- c("ERBB2", "ERBB3", "ERBB4", "EGFR")
 
@@ -57,7 +58,7 @@ system2("mafft",
         stdout = temp_output)
 
 aligned <- readAAStringSet(temp_output)
-aligned <- readAAStringSet("cartcontent/results/HER2_analysis/erbb_family_canonical_aligned.fasta")
+aligned <- readAAStringSet("results/HER2_analysis/erbb_family_canonical_aligned.fasta")
 unlink(c(temp_input, temp_output))
 
 cat("\nAlignment width:", unique(width(aligned)), "positions\n")
@@ -165,104 +166,64 @@ substitution_table_scored %>%
 
 
 # 
-# ## PLOT
-# # Prepare BLOSUM62 labels matched to the focused plot below
-# blosum_labels <- substitution_table_scored %>%
-#   filter(changed) %>%
-#   mutate(
-#     region = ifelse(epitope == "P", "Pertuzumab epitope", "Trastuzumab epitope"),
-#     region = factor(region, levels = c("Pertuzumab epitope", "Trastuzumab epitope"))
-#   ) %>%
-#   select(transcript_id, canonical_pos, blosum62, region)
-# 
-# blosum_labels <- substitution_table_scored %>%
-#   filter(changed) %>%
-#   mutate(
-#     region = ifelse(epitope == "P", "Pertuzumab epitope", "Trastuzumab epitope"),
-#     region = factor(region, levels = c("Pertuzumab epitope", "Trastuzumab epitope")),
-#     score_color = ifelse(blosum62 < 0, "#b33030", "grey30")
-#   ) %>%
-#   select(transcript_id, canonical_pos, blosum62, region, score_color)
-# 
-# # Add to the plot
-# focused <- ggplot(epitope_detail, aes(x = canonical_pos, y = transcript_id)) +
-#   geom_tile(aes(fill = interaction(epitope, changed)), height = 0.8) +
-#   geom_text(aes(label = aa), size = 3, nudge_y = 0.1) +
-#   geom_text(
-#     data = blosum_labels,
-#     aes(x = canonical_pos, y = transcript_id, label = blosum62, color = score_color),
-#     inherit.aes = FALSE,
-#     size = 3.5, fontface = "bold", nudge_y = -0.2,
-#     show.legend = FALSE
-#   ) +
-#   scale_color_identity() +
-#   scale_fill_manual(
-#     values = c(
-#       "P.FALSE" = "#b7e4c7",
-#       "P.TRUE"  = "#55a630",
-#       "T.FALSE" = "#ffb3c6",
-#       "T.TRUE"  = "#ff5d8f"
-#     ),
-#     labels = c(
-#       "P.FALSE" = "Pertuzumab – conserved",
-#       "P.TRUE"  = "Pertuzumab – substituted",
-#       "T.FALSE" = "Trastuzumab – conserved",
-#       "T.TRUE"  = "Trastuzumab – substituted"
-#     ),
-#     name = "Epitope"
-#   ) +
-#   facet_grid(~ region, scales = "free_x", space = "free_x") +
-#   labs(
-#     x = "HER2 canonical position",
-#     y = NULL,
-#     title = "Epitope residue conservation across ERBB family",
-#     caption = "Numbers below residues: BLOSUM62 substitution scores (positive = conservative, negative = biochemically dissimilar)"
-#   ) +
-#   theme_minimal() +
-#   theme(
-#     axis.text.y = element_text(size = 12),
-#     axis.text.x = element_text(size = 7, angle = 45, hjust = 1),
-#     panel.grid = element_blank(),
-#     strip.text = element_text(size = 11, face = "bold"),
-#     panel.spacing = unit(1, "cm"),
-#     plot.caption = element_text(size = 9, hjust = 0, color = "grey40")
-#   )
-# 
-# ggsave(plot = focused, filename = "cartcontent/results/HER2_analysis/figures/Fig5_erbb_fam_aligned_mafft_epitope_region.pdf", device = "pdf", width = 25, height = 4)
-# 
-# 
-# # Save outputs
-# write_csv(substitution_wide, "cartcontent/results/HER2_analysis/epitope_substitution_table.csv")
-# writeXStringSet(sequences, "cartcontent/results/HER2_analysis/erbb_family_canonical.fasta")
-# writeXStringSet(aligned, "cartcontent/results/HER2_analysis/erbb_family_canonical_aligned.fasta")
-# cat("\nSaved: erbb_family_canonical.fasta and erbb_family_canonical_aligned.fasta\n")
-# 
+## PLOT
+# Prepare BLOSUM62 labels matched to the focused plot below
+blosum_labels <- substitution_table_scored %>%
+  filter(changed) %>%
+  mutate(
+    region = ifelse(epitope == "P", "Pertuzumab epitope", "Trastuzumab epitope"),
+    region = factor(region, levels = c("Pertuzumab epitope", "Trastuzumab epitope"))
+  ) %>%
+  select(transcript_id, canonical_pos, blosum62, region)
+
+blosum_labels <- substitution_table_scored %>%
+  filter(changed) %>%
+  mutate(
+    region = ifelse(epitope == "P", "Pertuzumab epitope", "Trastuzumab epitope"),
+    region = factor(region, levels = c("Pertuzumab epitope", "Trastuzumab epitope")),
+    score_color = ifelse(blosum62 < 0, "#b33030", "grey30")
+  ) %>%
+  select(transcript_id, canonical_pos, blosum62, region, score_color)
 
 
-
-
-
-
-
+build_levels <- function(positions, n_spacers = 1) {
+  positions <- sort(unique(positions))
+  out <- as.character(positions[1])
+  for (i in seq_along(positions)[-1]) {
+    if (positions[i] - positions[i - 1] > 1) {
+      out <- c(out, paste0("spacer_", positions[i - 1], "_", seq_len(n_spacers)))
+    }
+    out <- c(out, as.character(positions[i]))
+  }
+  out
+}
 
 p_levels <- build_levels(epitope_detail$canonical_pos[epitope_detail$epitope == "P"], n_spacers = 5)
 t_levels <- build_levels(epitope_detail$canonical_pos[epitope_detail$epitope == "T"], n_spacers = 5)
 all_levels <- unique(c(p_levels, t_levels))
 
+# label_map: blank out spacer columns on the x axis
+label_map <- ifelse(grepl("^spacer_", all_levels), "", all_levels)
 
+# Add canonical_pos_f to epitope_detail BEFORE building epitope_detail_full
+epitope_detail <- epitope_detail %>%
+  mutate(canonical_pos_f = factor(as.character(canonical_pos), levels = all_levels))
+
+# Build spacer rows
 spacer_df <- bind_rows(
   tibble(canonical_pos_f = factor(p_levels[grepl("^spacer_", p_levels)], levels = all_levels),
          region = "Pertuzumab epitope", epitope = "P"),
   tibble(canonical_pos_f = factor(t_levels[grepl("^spacer_", t_levels)], levels = all_levels),
          region = "Trastuzumab epitope", epitope = "T")
 ) %>%
-  mutate(transcript_id = epitope_detail$transcript_id[1],   # any valid transcript, just to anchor the column
+  mutate(transcript_id = epitope_detail$transcript_id[1],
          aa = NA_character_,
          changed = NA)
 
-epitope_detail <- epitope_detail %>%
-  mutate(canonical_pos_f = factor(as.character(canonical_pos), levels = all_levels))
+# Now create epitope_detail_full
+epitope_detail_full <- bind_rows(epitope_detail, spacer_df)
 
+# Rename and reorder gene labels
 rename_map <- c("ERBB2" = "HER2", "ERBB3" = "HER3", "ERBB4" = "HER4", "EGFR" = "EGFR")
 level_order <- rev(c("HER2", "HER3", "HER4", "EGFR"))
 
@@ -273,13 +234,16 @@ epitope_detail_full <- epitope_detail_full %>%
     gene_label = factor(gene_label, levels = level_order)
   )
 
-blosum_labels_f <- blosum_labels_f %>%
+# Add canonical_pos_f and gene_label to blosum_labels_f
+blosum_labels_f <- blosum_labels %>%
   mutate(
+    canonical_pos_f = factor(as.character(canonical_pos), levels = all_levels),
     gene_label = str_extract(transcript_id, "^[A-Z0-9]+"),
     gene_label = recode(gene_label, !!!rename_map),
     gene_label = factor(gene_label, levels = level_order)
   )
 
+# Plot
 focused <- ggplot(epitope_detail_full, aes(x = canonical_pos_f, y = gene_label)) +
   geom_tile(aes(fill = interaction(epitope, changed)), height = 0.8) +
   geom_text(aes(label = aa), size = 4.5, nudge_y = 0.1, na.rm = TRUE) +
@@ -304,7 +268,7 @@ focused <- ggplot(epitope_detail_full, aes(x = canonical_pos_f, y = gene_label))
   ) +
   scale_x_discrete(breaks = all_levels, labels = label_map) +
   facet_grid(~ region, scales = "free_x", space = "free_x") +
-  labs(x = "HER2 canonical position", y = "Transcript ID") +
+  labs(x = "HER2 canonical position", y = NULL) +
   theme_minimal() +
   theme(
     axis.text.x = element_text(size = 11, angle = 45, hjust = 1),
@@ -317,8 +281,10 @@ focused <- ggplot(epitope_detail_full, aes(x = canonical_pos_f, y = gene_label))
     panel.spacing = unit(0.8, "cm")
   )
 
+focused
 
-ggsave(plot = focused, filename = "cartcontent/results/HER2_analysis/figures/Fig5_erbb_fam_aligned_mafft_epitope_region.pdf", device = "pdf", width = 18, height = 4)
+
+ggsave(plot = focused, filename = "results/HER2_analysis/figures_paper2026/Fig5_erbb_fam_aligned_mafft_epitope_region.pdf", device = "pdf", width = 18, height = 4)
 
 
 

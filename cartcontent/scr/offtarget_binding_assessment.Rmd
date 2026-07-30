@@ -38,6 +38,7 @@ library(bio3d)
 
 options(timeout = 300)
 theme_set(theme_light())
+base_path <- "cartcontent/results/HER2_analysis/Pymol/"
 ```
 
 # Sequence-Level Analysis (BLOSUM62)
@@ -93,15 +94,6 @@ aligned <- readAAStringSet(temp_output)
 unlink(c(temp_input, temp_output))
 
 cat("Alignment width:", unique(width(aligned)), "positions\n")
-```
-```{r}
-
-for (f in c("1N8Z_her2.pdb","1M6B_her3.pdb","2AHX_her4.pdb","1NQL_egfr.pdb")) {
-  pdb <- read.pdb(file.path(base_path, f))
-  ca  <- pdb$atom[pdb$atom$elety == "CA", ]
-  cat("\n", f, "\n")
-  print(ca[ca$resno %in% 540:640, c("resno","resid")])
-}
 ```
 
 ## Epitope Mapping and BLOSUM62 Scoring
@@ -500,7 +492,7 @@ B-factors (temperature factors / Debye-Waller factors) measure how much each ato
 
 ## B-Factor Quantification
 
-Save teh non-aligned non-cropped PDB files.
+Save the non-aligned non-cropped PDB files.
 ```
 reinitialize
 
@@ -544,15 +536,14 @@ parse_bfactors <- function(pdb_file, resi_ranges, protein_name) {
     select(protein, resi, resn, bfactor)
 }
 
-base_path <- "~/Rprojects/biosurf2024/cartcontent/results/HER2_analysis/Pymol"
-
 # --- Pertuzumab epitope B-factors ---
 pert_bfactors <- bind_rows(
   parse_bfactors(file.path(base_path, "1S78_her2.pdb"), c(235:245, 286:296), "HER2"),
   parse_bfactors(file.path(base_path, "1M6B_her3.pdb"), c(229:239, 279:289), "HER3"),
   parse_bfactors(file.path(base_path, "2AHX_her4.pdb"), c(226:236, 276:286), "HER4"),
   parse_bfactors(file.path(base_path, "1NQL_egfr.pdb"), c(229:239, 280:290), "EGFR")
-)
+) %>%
+  filter(bfactor > 0)  # Exclude unresolved residues (B = 0.0)
 
 pert_bfactor_summary <- pert_bfactors %>%
   group_by(protein) %>%
@@ -620,7 +611,7 @@ HER3's trastuzumab epitope has 13 unresolved residues — the core of the bindin
 
 Antibody-antigen binding relies heavily on electrostatic complementarity. APBS (Adaptive Poisson-Boltzmann Solver) calculates the electrostatic potential at every point in and around a protein. PDB2PQR assigns atomic charges and radii (AMBER force field). We calculated the potential for each protein's epitope surface and compared them by Pearson correlation with HER2: high correlation means similar charge landscape (higher cross-reactivity risk), low or negative means different landscape (lower risk).
 
-**Important:** Epitope coordinates for APBS interpolation must be exported from the **original (unaligned)** structures, since the APBS maps are calculated in the original PDB coordinate frame. This applies to HER3/HER4/EGFR for the trastuzumab analysis, where structures were re-aligned to 1N8Z in PyMOL but the APBS maps were from the pertuzumab session.
+**Important:** Epitope coordinates for APBS interpolation must be exported from the **original (unaligned)** structures, since the APBS maps are calculated in the original PDB coordinate frame. 
 
 ## Terminal: PDB2PQR + APBS
 
@@ -649,28 +640,26 @@ apbs 1NQL_egfr.in
 ## R: APBS Quantification
 
 Check sequence - PDB offset
+Explanation: Ensembl peptide numbering starts at the initiator methionine, but crystal structures number residues in the mature protein (signal peptide cleaved), so the same physical residue has two different numbers. -> we need to know the offset. 
 ```{r}
 check_offset <- function(aligned_seq_name, pdb_file, protein) {
   # ungapped Ensembl sequence + its numbering (position in peptide)
   aln <- as.character(aligned[[aligned_seq_name]])
   aa  <- strsplit(aln, "")[[1]]
-  ens_pos <- cumsum(aa != "-")
+  ens_pos <- cumsum(aa != "-") # position in the ungapped peptide
   ens <- tibble(ens_num = ens_pos[aa != "-"],
                 ens_aa  = aa[aa != "-"])
 
   # PDB Ca residues: number + one-letter aa
+  # pulls Cα atoms, converts three-letter residue names to one-letter via bio3d::aa321, giving pdb_num + pdb_aa.
   pdb <- read.pdb(file.path(base_path, pdb_file))
   ca  <- pdb$atom[pdb$atom$elety == "CA", ]
   three2one <- bio3d::aa321(ca$resid)
   pdbdf <- tibble(pdb_num = ca$resno, pdb_aa = three2one)
 
-  # try a range of constant offsets; score how many residues match
+  # try a range of constant offsets; score how many residues match -> for every candidate offset from −40 to +40, it asks "if PDB residue number = Ensembl position − offset, how many residue identities actually agree?"
   cat("\n", protein, "(", pdb_file, ")\n")
   for (off in -40:40) {
-    merged <- inner_join(ens, pdbdf,
-                         by = c("ens_num" = "pdb_num"),
-                         suffix = c("", "")) %>%
-      mutate(pdb_num_shifted = ens_num) # placeholder
     # match ens residue n against pdb residue (n - off)
     m <- ens %>%
       mutate(target = ens_num - off) %>%
@@ -690,12 +679,8 @@ check_offset("ERBB2_ENST00000269571", "1N8Z_her2.pdb", "HER2")
 check_offset("ERBB3_ENST00000267101", "1M6B_her3.pdb", "HER3")
 check_offset("ERBB4_ENST00000342788", "2AHX_her4.pdb", "HER4")
 check_offset("EGFR_ENST00000275493",  "1NQL_egfr.pdb", "EGFR")
+check_offset("ERBB2_ENST00000269571", "1S78_her2.pdb", "HER2 (1S78)")
 ```
-
-
-
-
-
 
 ```{r apbs_functions}
 # --- Per-protein offset: PDB_resno = Ensembl_pos - offset (from the identity check) ---
@@ -703,6 +688,12 @@ check_offset("EGFR_ENST00000275493",  "1NQL_egfr.pdb", "EGFR")
 pdb_offsets <- c(ERBB2 = 22, ERBB3 = 19, ERBB4 = 25, EGFR = 24)
 
 # --- DX file parser (handles scientific notation) ---
+# APBS writes an OpenDX file: a 3D scalar field flattened into a long list of numbers. 
+# To interpret it you need three things, which this function scrapes from the header:
+# dims — grid size (nx, ny, nz), from the object 1 line
+# origin — the (x,y,z) coordinate of grid point [0,0,0] in Ångström, i.e. where the grid sits in the structure's coordinate frame
+# spacing — grid step size along each axis, taken as the diagonal of the three delta lines (dx[1], dy[2], dz[3])
+
 read_dx <- function(filepath) {
   lines <- readLines(filepath)
   
@@ -729,6 +720,8 @@ read_dx <- function(filepath) {
 }
 
 # --- Trilinear interpolation ---
+# The epitope Cα atoms don't sit exactly on grid points, so you need to interpolate. 
+# The function converts a Cartesian coordinate to fractional grid coordinates:
 get_potential <- function(dx_map, x, y, z) {
   fi <- (x - dx_map$origin[1]) / dx_map$spacing[1]
   fj <- (y - dx_map$origin[2]) / dx_map$spacing[2]
@@ -759,14 +752,19 @@ get_potential <- function(dx_map, x, y, z) {
 }
 
 # --- Epitope Ca coordinates, read straight from the unaligned PDBs ---
+# coordinates from unaligned structures
 get_epitope_coords <- function(pdb_file, resids, protein) {
   pdb <- read.pdb(file.path(base_path, pdb_file))
-  sel <- pdb$atom$elety == "CA" & pdb$atom$resno %in% resids
+  sel <- pdb$atom$type == "ATOM" &
+         pdb$atom$elety == "CA" &
+         pdb$atom$resno %in% resids
   tibble(protein = protein, resno = pdb$atom$resno[sel],
          x = pdb$atom$x[sel], y = pdb$atom$y[sel], z = pdb$atom$z[sel])
 }
 
 # --- Canonical map derived from the SAME alignment as the BLOSUM step ---
+# for each epitope alignment column, you get both the HER2 canonical position 
+# and the family member's own residue number. Subtracting the per-protein offset converts that to a PDB residue number.
 canon_map_from_alignment <- function(aligned, epitope_mapping, offsets) {
   ens_pos_tbl <- map_dfr(names(aligned), function(nm) {
     aa  <- strsplit(as.character(aligned[[nm]]), "")[[1]]
@@ -808,11 +806,11 @@ run_apbs_epitope <- function(epitope_name, structs, canon_map) {
   her2 <- potentials %>% filter(protein == "HER2") %>% select(canonical_pos, her2 = potential)
   map_dfr(c("HER3", "HER4", "EGFR"), function(prot) {
     other <- potentials %>% filter(protein == prot) %>% select(canonical_pos, other = potential)
-    matched <- inner_join(her2, other, by = "canonical_pos") %>% drop_na(canonical_pos)
+    matched <- inner_join(her2, other, by = "canonical_pos", na_matches =) %>% drop_na(canonical_pos)
     tibble(epitope = epitope_name,
            comparison = paste0(prot, " vs HER2"),
            correlation = cor(matched$her2, matched$other, use = "complete.obs"),
-           n_matched = nrow(matched))
+           n_matched = sum(complete.cases(matched$her2, matched$other)))
   })
 }
 ```
@@ -842,123 +840,6 @@ tras_structs <- list(
 tras_correlations <- run_apbs_epitope("Trastuzumab", tras_structs, tras_canon_map)
 cat("=== Trastuzumab APBS correlations ===\n"); print(tras_correlations)
 ```
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-```{r apbs_pertuzumab}
-# ===== PERTUZUMAB APBS =====
-pert_maps <- list(
-  HER2 = read_dx(file.path(base_path, "1S78_her2.pqr.dx")),
-  HER3 = read_dx(file.path(base_path, "1M6B_her3.pqr.dx")),
-  HER4 = read_dx(file.path(base_path, "2AHX_her4.pqr.dx")),
-  EGFR = read_dx(file.path(base_path, "1NQL_egfr.pqr.dx"))
-)
-
-pert_coords <- list(
-  HER2 = read_csv(file.path(base_path, "her2_epitope_coords.csv"), show_col_types = FALSE),
-  HER3 = read_csv(file.path(base_path, "her3_epitope_coords.csv"), show_col_types = FALSE),
-  HER4 = read_csv(file.path(base_path, "her4_epitope_coords.csv"), show_col_types = FALSE),
-  EGFR = read_csv(file.path(base_path, "egfr_epitope_coords.csv"), show_col_types = FALSE)
-)
-
-pert_potentials <- map2_dfr(names(pert_maps), names(pert_coords), function(prot, coord_name) {
-  m <- pert_maps[[prot]]
-  c <- pert_coords[[coord_name]]
-  c %>%
-    rowwise() %>%
-    mutate(protein = prot, potential = get_potential(m, x, y, z)) %>%
-    ungroup()
-})
-
-her2_pot_pert <- pert_potentials %>% filter(protein == "HER2") %>% pull(potential)
-
-pert_correlations <- map_dfr(c("HER3", "HER4", "EGFR"), function(prot) {
-  other_pot <- pert_potentials %>% filter(protein == prot) %>% pull(potential)
-  tibble(
-    epitope = "Pertuzumab",
-    comparison = paste0(prot, " vs HER2"),
-    correlation = cor(her2_pot_pert, other_pot, use = "complete.obs"),
-    n_matched = length(other_pot)
-  )
-})
-
-cat("=== Pertuzumab APBS correlations ===\n")
-print(pert_correlations)
-```
-
-```{r apbs_trastuzumab}
-# ===== TRASTUZUMAB APBS =====
-tras_maps <- list(
-  HER2 = read_dx(file.path(base_path, "1N8Z_her2.pqr.dx")),
-  HER3 = read_dx(file.path(base_path, "1M6B_her3.pqr.dx")),
-  HER4 = read_dx(file.path(base_path, "2AHX_her4.pqr.dx")),
-  EGFR = read_dx(file.path(base_path, "1NQL_egfr.pqr.dx"))
-)
-
-tras_coords <- list(
-  HER2 = read_csv(file.path(base_path, "tras_her2_epitope_coords.csv"), show_col_types = FALSE),
-  HER3 = read_csv(file.path(base_path, "tras_her3_epitope_coords.csv"), show_col_types = FALSE),
-  HER4 = read_csv(file.path(base_path, "tras_her4_epitope_coords.csv"), show_col_types = FALSE),
-  EGFR = read_csv(file.path(base_path, "tras_egfr_epitope_coords.csv"), show_col_types = FALSE)
-)
-
-tras_potentials <- map2_dfr(names(tras_maps), names(tras_coords), function(prot, coord_name) {
-  m <- tras_maps[[prot]]
-  c <- tras_coords[[coord_name]]
-  c %>%
-    rowwise() %>%
-    mutate(protein = prot, potential = get_potential(m, x, y, z)) %>%
-    ungroup()
-})
-
-# Correlation with position-index matching (different vector lengths)
-tras_potentials_indexed <- tras_potentials %>%
-  group_by(protein) %>%
-  mutate(pos_idx = row_number()) %>%
-  ungroup()
-
-her2_pot_tras <- tras_potentials_indexed %>%
-  filter(protein == "HER2") %>%
-  select(pos_idx, potential)
-
-tras_correlations <- map_dfr(c("HER3", "HER4", "EGFR"), function(prot) {
-  other_pot <- tras_potentials_indexed %>%
-    filter(protein == prot) %>%
-    select(pos_idx, potential)
-  
-  matched <- inner_join(her2_pot_tras, other_pot, by = "pos_idx", suffix = c("_her2", "_other"))
-  
-  tibble(
-    epitope = "Trastuzumab",
-    comparison = paste0(prot, " vs HER2"),
-    correlation = cor(matched$potential_her2, matched$potential_other, use = "complete.obs"),
-    n_matched = nrow(matched)
-  )
-})
-
-cat("=== Trastuzumab APBS correlations ===\n")
-print(tras_correlations)
-```
-
 ## APBS Results
 
 | Epitope | Comparison | Correlation | N matched |
@@ -1038,25 +919,15 @@ print(tras_offtarget, width = Inf)
 
 ## Pertuzumab Epitope (Domain II)
 
-Multiple independent lines of evidence converge: biochemically dissimilar substitutions (mean BLOSUM62: -0.85 to -1.42), incompatible charge landscapes (APBS correlations 0.13 to -0.09), and for HER4, a conformationally disordered epitope (B-factor 26.6 Å²). The conserved backbone (RMSD < 1.0 Å for HER3/HER4) paradoxically strengthens this conclusion — the structures are similar enough for meaningful comparison, and that comparison reveals incompatible binding chemistry. Off-target binding at therapeutically relevant affinity is unlikely.
-
-Additionally, HER3, HER4, and EGFR are all in the tethered/autoinhibited conformation, in which domain II — the pertuzumab epitope — is partially buried. This provides an additional steric barrier to cross-reactivity.
+All four metrics point the same way. Substitutions at contact positions are biochemically dissimilar (mean BLOSUM62: HER3 −1.42, HER4 −0.85, EGFR −1.06), with no alignment gaps. Electrostatic profiles show little correspondence with HER2 (r = 0.131, 0.288, −0.042; n=22 each). HER4's epitope is conformationally disordered (26.6 Å²). Backbone geometry is conserved (RMSD < 1.0 Å for HER3/HER4), which makes the comparison meaningful rather than undermining it. Domain II is additionally partially buried in the tethered conformation of all three family members. Cross-reactivity is unlikely.
 
 ## Trastuzumab Epitope (Domain IV)
 
-The trastuzumab epitope presents a more heterogeneous profile than pertuzumab, though all BLOSUM62 means are still negative:
+Weaker and less consistent. BLOSUM62 means are negative but mild (−0.17 to −0.60), and all three family members lose two contact residues to alignment gaps at HER2 M611/P612.
 
-- **HER3:** The majority of the epitope (13 of 20 residues) is unresolved in the crystal structure, indicating intrinsic disorder. Structural metrics (RMSD based on 5 atoms, APBS correlation based on 7 positions) are not reliable. The disorder itself is the strongest argument against binding. Additionally, 2 gaps at positions M611 and P612.
-- **HER4:** Negative APBS correlation (-0.239), elevated B-factors (22.9 Å²), 2 gaps, and mildly negative BLOSUM62 (-0.31). Electrostatic incompatibility and structural flexibility argue against binding.
-- **EGFR:** The most nuanced case. Rigid epitope (7.14 Å²), low RMSD (0.620 Å), and the least negative BLOSUM62 (-0.6) with several conservative substitutions. Counterbalanced by near-zero APBS correlation (0.098), 1 gap, and 15 substituted positions out of 22.
-
-## Experimental Validation
-
-Consistent with these computational findings, experimental studies have confirmed that trastuzumab does not bind EGFR, HER3, or HER4 (Dokmanovic et al., 2014, BMC Cancer; Ritter et al., 2007, AACR). This supports the conclusion that the observed differences — even when individually subtle as for the trastuzumab epitope — are collectively sufficient to prevent cross-reactive binding.
-
-## Key Distinction
-
-Both epitopes show negative mean BLOSUM62 scores across all family members, but they differ in magnitude and supporting evidence. Pertuzumab-based CARs benefit from strong, convergent evidence: strongly negative BLOSUM62 (-0.85 to -1.42), low APBS correlations, no gaps, and HER4's disordered epitope. Trastuzumab-based CARs show a less definitive but still unfavorable profile: mildly negative BLOSUM62 (-0.17 to -0.6), gaps at conserved positions, and — for HER3 — severe epitope disorder. The EGFR case for trastuzumab is the most borderline computationally, though experimental data confirms absence of cross-reactivity (Dokmanovic et al., 2014; Ritter et al., 2007). Given the high sensitivity of CAR-T cells, even low-affinity off-target interactions warrant careful preclinical evaluation.
+- **HER3:** 13 of 20 epitope residues unresolved in 1M6B. RMSD (5 atoms) and APBS (r = 0.397, n=6) are not interpretable. The disorder itself is the finding.
+- **HER4:** fully resolved but flexible (22.9 Å²), conserved backbone (0.709 Å), and moderate electrostatic correlation (r = 0.572, n=19). Electrostatics do not argue against binding here.
+- **EGFR:** the weakest case: rigid (7.14 Å²), conserved backbone (0.620 Å), least unfavourable substitutions (−0.60), and substantial electrostatic correlation (r = 0.774, n=19). Only the sequence-level evidence argues against binding.
 
 # Session Info
 
