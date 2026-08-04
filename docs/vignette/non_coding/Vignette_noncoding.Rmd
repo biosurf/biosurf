@@ -27,13 +27,13 @@ knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
 
 Chimeric Antigen Receptor T-cell (CAR-T) therapy represents a revolutionary approach to cancer treatment, where a patient's T-cells are genetically modified to recognize and attack cancer cells. The success of CAR-T therapy critically depends on identifying suitable target antigens—proteins expressed on cancer cells that can serve as targets for the engineered T-cells.
 
-This vignette provides a comprehensive workflow for evaluating potential CAR-T targets, guiding non-bioinformaticians through essential computational analyses. We demonstrate this workflow using  **ERBB2** (also known as HER2/neu) as an example, a receptor tyrosine kinase overexpressed in approximately 25-30% of breast cancers [Slamon, D.J. et al.](https://pubmed.ncbi.nlm.nih.gov/2470152/) and an established target for monoclonal antibody therapy (trastuzumab) [Yoon, J. et al.](https://www.nature.com/articles/s41571-024-00924-9#citeas). 
+This vignette provides a comprehensive workflow for evaluating potential CAR-T targets, guiding non-bioinformaticians through essential computational analyses. We demonstrate this workflow using **ERBB2** (also known as HER2/neu) as an example, a receptor tyrosine kinase overexpressed in approximately 25-30% of breast cancers [Slamon, D.J. et al.](https://pubmed.ncbi.nlm.nih.gov/2470152/) and an established target for monoclonal antibody therapy (trastuzumab) [Yoon, J. et al.](https://www.nature.com/articles/s41571-024-00924-9#citeas). 
 
-## Target Audience and Methodology
+## Target audience and methodology
 
 This vignette is designed for **clinicians and researchers without coding experience**, utilizing web-based tools with graphical interfaces. While many tools necessarily operate through web servers, we recommend adopting computational approaches whenever possible for improved reproducibility, traceability, and reduced error rates. Collaborating with a bioinformatician can help implement more robust, automated workflows for comprehensive target assessment.
 
-# Retrieve Isoforms: Ensembl
+# Retrieve isoforms: Ensembl
 Understanding protein isoform diversity is crucial for CAR-T target assessment, as different isoforms may have altered membrane topology, expression patterns, or epitope accessibility. We begin by identifying all coding isoforms of the potential CAR-T target using Ensembl.
 
 **Step 1: Search for the gene**
@@ -59,7 +59,7 @@ Understanding protein isoform diversity is crucial for CAR-T target assessment, 
 - Locate the "Transcripts" section on the gene summary page
 - Click "Show transcript table" to view all transcript variants
 
-**Step 4: Indentify coding isoforms**
+**Step 4: Identify coding isoforms**
 
 - In the transcripts table, examine the "Biotype" column - coding isoforms are labeled as "protein_coding"
 - Sort by this column to focus on protein-coding transcripts
@@ -79,11 +79,13 @@ knitr::include_graphics("ensembl3.png")
 
 **Step 6: Export transcript data**
 
-- The transcripttable can be downloaded and used for further analyses
+- The transcript table can be downloaded and used for further analyses
 
-# Retrieve Isoform Sequences: UniProt
+# Retrieve isoform sequences: UniProt and Ensembl
 
 Protein sequences are essential for downstream computational analyses. They can be found in UniProt, which provides high-quality, manually curated protein sequences, though not all Ensembl-predicted isoforms may be represented. UniProt applies rigorous curation standards requiring experimental evidence, while Ensembl includes all computationally predicted coding transcripts. This discrepancy means some predicted isoforms may lack UniProt entries.
+
+Sequences for Ensembl transcripts without a UniProt entry can be downloaded directly from the transcript page in Ensembl ("Sequence" tab, or "Export data" in FASTA format), so that no isoforms are lost from the downstream analyses.
 
 
 <!-- For the next steps of the analysis, we will need FASTA sequences of the gene and its isoforms. Note that not all the isoforms listed as protein coding in Ensembl website are in UniProt. This is because UniProt applies stricter curation standards and requires stronger experimental evidence before including isoforms, while Ensembl includes all computationally predicted coding transcripts regardless of experimental validation. -->
@@ -122,7 +124,7 @@ knitr::include_graphics("Uniprot1.png")
 - Alternatively, you can access specific isoforms by adding the isoform identifier to the URL
 - Example: https://www.uniprot.org/uniprot/P04626-2
 
-# Investigate Subcellular Localization with DeepLoc2.1
+# Predict subcellular localisation: DeepLoc 2.1
 
 Subcellular localization prediction is fundamental for CAR-T target validation. Targets must localize to the cell membrane to be accessible for CAR recognition. DeepLoc2.1 provides state-of-the-art localization and membrane association predictions.
 
@@ -177,10 +179,10 @@ The results page contains several key sections for each analysed isoform. For co
 <!-- - The prediction summary is available for download as a comma-separated file (CSV) at the top which consists of the predicted subcellular localization and sorting signals -->
 <!-- - Individual plots and attention values can also be downloaded separately -->
 
-# Examine Target Expression Across Tissues (TCGA and GTEx): Xena Browser
+# Examine expression across tissues: Xena Browser
 Expression analysis across healthy and cancer tissues is crucial for assessing target specificity and potential off-target effects. The UCSC Xena Browser provides access to uniformly processed TCGA (cancer) and GTEx (normal tissue) expression data.
 
-**Note**: The Xena Browser interface can be challenging to navigate for new users. While the following workflow provides basic functionality, we strongly recommend utilizing computational approaches for more comprehensive and reliable expression analysis (refer to the coding vignette for advanced methods).
+**Note**: The Xena Browser interface can be challenging to navigate for new users. While the following workflow provides basic functionality, expression data are also available through our interactive application, [Transcript Explorer](https://transcript-explorer-app.onrender.com/), which presents isoform-level expression alongside topology and localisation results. For more comprehensive and reproducible analysis, we recommend the computational approaches described in the coding vignette.
 
 
 **Step 1: Access the Xena Browser**
@@ -235,7 +237,7 @@ From here you can:
 - Export the visualization as images
 - Download the underlying data as TSV files for further analysis (top right of the page)
 
-## Transcript-Level Expression Analysis
+## Transcript-level expression analysis
 
 For isoform-specific expression analysis:
 
@@ -248,7 +250,7 @@ For isoform-specific expression analysis:
 knitr::include_graphics("xenat1.png")
 ```
 
-# Investigate Membrane Topology: DeepTMHMM
+# Predict membrane topology: DeepTMHMM
 
 Membrane topology prediction is essential for understanding protein architecture and identifying accessible extracellular domains for CAR targeting. DeepTMHMM provides accurate predictions for both α-helical and β-barrel transmembrane proteins.
 
@@ -313,11 +315,13 @@ DeepTMHMM provides comprehensive topology predictions through several output sec
 <!-- knitr::include_graphics("deeptmhmm1.png") -->
 <!-- ``` -->
 
-# Investigate the 3D Structure: PDB or AlphaFold3
+As noted above, topology, localisation, and expression results can be explored together in [Transcript Explorer](https://transcript-explorer-app.onrender.com/), which avoids having to combine these outputs manually across isoforms.
+
+# Examine the 3D structure: PDB and AlphaFold 3
 
 Three-dimensional structural analysis provides crucial insights into epitope accessibility, surface exposure, and potential binding sites. We examine both experimental structures (PDB) and computational predictions (AlphaFold3).
 
-## Finding Experimental Structures in the Protein Data Bank (PDB)
+## Find experimental structures: Protein Data Bank (PDB)
 
 **Step 1: Access the RCSB PDB**
 
@@ -367,7 +371,7 @@ knitr::include_graphics("pdb1.png")
 knitr::include_graphics("pdb2.png")
 ```
 
-## Predicting Structures with AlphaFold3
+## Predict structures: AlphaFold 3
 
 For isoforms or complete proteins lacking experimental structures, AlphaFold3 provides highly accurate computational predictions.
 
@@ -396,7 +400,7 @@ The non-canonical isoforms of the potential CAR-T target may not be in the datab
   - Protein-protein complexes, for example the protein of interest bound to an antibody that could be used as part of the CAR on the T-cell
 - Click "Continue and preview job"
 
-**Step 5: Interpret AlphaFold3 results**
+**Step 3: Interpret AlphaFold3 results**
 
 For comprehensive understanding of confidence scores (pLDDT), predicted aligned error (PAE), and structural interpretation, refer to the [AlphaFold documentation](https://alphafold.ebi.ac.uk/faq).
 
@@ -418,7 +422,7 @@ knitr::include_graphics("af2.png")
 <!--   - **1-5 Å**: Good confidence for overall fold -->
 <!--   - **>5 Å**: High uncertainty in relative positioning -->
 
-# Multiple Sequence Alignment
+# Align isoform sequences: Clustal Omega or MUSCLE
 
 Multiple sequence alignment (MSA) is a critical step that allows comparison of protein sequences across isoforms to understand structural and functional conservation. This analysis is essential for determining whether potential epitopes are maintained across different protein variants.
 
@@ -431,7 +435,7 @@ At this stage, MSA becomes crucial because you need to determine:
 - **Structural context**: How sequence variations might affect the epitope's accessibility and presentation
 - **Isoform selection**: Which protein variants maintain the target epitope in accessible regions
 
-**Recommended Tools**: Use online MSA tools such as [Clustal Omega](https://www.ebi.ac.uk/jdispatcher/msa/clustalo?stype=protein) or [MUSCLE](https://www.ebi.ac.uk/jdispatcher/msa/muscle?reJobId=muscle-I20250910-125035-0115-16449492-p1m&format=clw&tree=none&stype=protein) to align your protein isoforms. Analyze the alignment in conjunction with your topology predictions to identify the most suitable target variants.
+**Recommended Tools**: Use online MSA tools such as [Clustal Omega](https://www.ebi.ac.uk/jdispatcher/msa/clustalo?stype=protein) or [MUSCLE](https://www.ebi.ac.uk/jdispatcher/msa/muscle) to align your protein isoforms. Analyze the alignment in conjunction with your topology predictions to identify the most suitable target variants.
 
 For computational MSA approaches and advanced analysis methods, refer to the coding vignette.
 
@@ -440,7 +444,7 @@ For computational MSA approaches and advanced analysis methods, refer to the cod
 ```
 
 
-# Epitope Identification and Validation
+# Identify and validate the epitope
 
 The goal of this workflow is to verify whether a specific epitope represents a suitable CAR-T target based on the comprehensive analyses performed in previous steps. To conduct this validation, you first need to obtain the epitope sequence, which can be found through literature searches, patent databases, or other published sources. However, there is no standardized workflow for epitope identification, as the available information varies greatly depending on the target protein and existing research.
 

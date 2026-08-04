@@ -25,15 +25,15 @@ output:
 </style>
 
 <div style="text-align: center; margin-bottom: 20px;">
-  <p>Select your background to get started with the appropriate vignette.</p>
+  <p>Select how you would like to use the workflow.</p>
 </div>
 
 <div class="button-container">
   <a href="vignette/coding/CAR-T_vignette_coding.html">
-    <img src="vignette/non_coding/cart_img_computer.png" alt="Bioinformatician Vignette" class="img-button" style="width: 350px;">
+    <img src="vignette/non_coding/cart_img_coding.png" alt="Code-based vignette - For users who want to run and adapt the analysis in R/Python." class="img-button" style="width: 350px;">
   </a>
   
   <a href="vignette/non_coding/Vignette_noncoding.html">
-    <img src="vignette/non_coding/cart_img_doc.png" alt="Medical Doctor Vignette" class="img-button" style="width: 350px;">
+    <img src="vignette/non_coding/cart_img_noncoding.png" alt="Interactive vignette - For users who want to explore the workflow through a graphical interface without coding." class="img-button" style="width: 350px;">
   </a>
 </div>
