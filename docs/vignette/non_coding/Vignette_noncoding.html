@@ -11,7 +11,7 @@
 
 <meta name="author" content="Giorgia Moranzoni" />
 
-<meta name="date" content="2026-02-06" />
+<meta name="date" content="2026-08-04" />
 
 <title>CAR-T Target Assessment Workflow</title>
 
@@ -1470,7 +1470,7 @@ border-radius: 0px;
 
 <h1 class="title toc-ignore">CAR-T Target Assessment Workflow</h1>
 <h4 class="author">Giorgia Moranzoni</h4>
-<h4 class="date">2026-02-06</h4>
+<h4 class="date">2026-08-04</h4>
 
 </div>
 
@@ -1500,8 +1500,8 @@ et al.</a> and an established target for monoclonal antibody therapy
 (trastuzumab) <a href="https://www.nature.com/articles/s41571-024-00924-9#citeas">Yoon,
 J. et al.</a>.</p>
 <div id="target-audience-and-methodology" class="section level2" number="1.1">
-<h2><span class="header-section-number">1.1</span> Target Audience and
-Methodology</h2>
+<h2><span class="header-section-number">1.1</span> Target audience and
+methodology</h2>
 <p>This vignette is designed for <strong>clinicians and researchers
 without coding experience</strong>, utilizing web-based tools with
 graphical interfaces. While many tools necessarily operate through web
@@ -1512,7 +1512,7 @@ robust, automated workflows for comprehensive target assessment.</p>
 </div>
 </div>
 <div id="retrieve-isoforms-ensembl" class="section level1" number="2">
-<h1><span class="header-section-number">2</span> Retrieve Isoforms:
+<h1><span class="header-section-number">2</span> Retrieve isoforms:
 Ensembl</h1>
 <p>Understanding protein isoform diversity is crucial for CAR-T target
 assessment, as different isoforms may have altered membrane topology,
@@ -1540,7 +1540,7 @@ result showing the gene symbol, Ensembl gene ID and description)</li>
 <li>Locate the “Transcripts” section on the gene summary page</li>
 <li>Click “Show transcript table” to view all transcript variants</li>
 </ul>
-<p><strong>Step 4: Indentify coding isoforms</strong></p>
+<p><strong>Step 4: Identify coding isoforms</strong></p>
 <ul>
 <li>In the transcripts table, examine the “Biotype” column - coding
 isoforms are labeled as “protein_coding”</li>
@@ -1566,13 +1566,13 @@ isoform</li>
 </ul>
 <p><strong>Step 6: Export transcript data</strong></p>
 <ul>
-<li>The transcripttable can be downloaded and used for further
+<li>The transcript table can be downloaded and used for further
 analyses</li>
 </ul>
 </div>
-<div id="retrieve-isoform-sequences-uniprot" class="section level1" number="3">
-<h1><span class="header-section-number">3</span> Retrieve Isoform
-Sequences: UniProt</h1>
+<div id="retrieve-isoform-sequences-uniprot-and-ensembl" class="section level1" number="3">
+<h1><span class="header-section-number">3</span> Retrieve isoform
+sequences: UniProt and Ensembl</h1>
 <p>Protein sequences are essential for downstream computational
 analyses. They can be found in UniProt, which provides high-quality,
 manually curated protein sequences, though not all Ensembl-predicted
@@ -1580,6 +1580,10 @@ isoforms may be represented. UniProt applies rigorous curation standards
 requiring experimental evidence, while Ensembl includes all
 computationally predicted coding transcripts. This discrepancy means
 some predicted isoforms may lack UniProt entries.</p>
+<p>Sequences for Ensembl transcripts without a UniProt entry can be
+downloaded directly from the transcript page in Ensembl (“Sequence” tab,
+or “Export data” in FASTA format), so that no isoforms are lost from the
+downstream analyses.</p>
 <!-- For the next steps of the analysis, we will need FASTA sequences of the gene and its isoforms. Note that not all the isoforms listed as protein coding in Ensembl website are in UniProt. This is because UniProt applies stricter curation standards and requires stronger experimental evidence before including isoforms, while Ensembl includes all computationally predicted coding transcripts regardless of experimental validation. -->
 <p>To retrieve FASTA sequences of a gene and its protein-coding isoforms
 from UniProt:</p>
@@ -1623,9 +1627,9 @@ isoform identifier to the URL</li>
 <li>Example: <a href="https://www.uniprot.org/uniprot/P04626-2" class="uri">https://www.uniprot.org/uniprot/P04626-2</a></li>
 </ul>
 </div>
-<div id="investigate-subcellular-localization-with-deeploc2.1" class="section level1" number="4">
-<h1><span class="header-section-number">4</span> Investigate Subcellular
-Localization with DeepLoc2.1</h1>
+<div id="predict-subcellular-localisation-deeploc-2.1" class="section level1" number="4">
+<h1><span class="header-section-number">4</span> Predict subcellular
+localisation: DeepLoc 2.1</h1>
 <p>Subcellular localization prediction is fundamental for CAR-T target
 validation. Targets must localize to the cell membrane to be accessible
 for CAR recognition. DeepLoc2.1 provides state-of-the-art localization
@@ -1678,18 +1682,21 @@ user manual</a>.</p>
 <!-- - The prediction summary is available for download as a comma-separated file (CSV) at the top which consists of the predicted subcellular localization and sorting signals -->
 <!-- - Individual plots and attention values can also be downloaded separately -->
 </div>
-<div id="examine-target-expression-across-tissues-tcga-and-gtex-xena-browser" class="section level1" number="5">
-<h1><span class="header-section-number">5</span> Examine Target
-Expression Across Tissues (TCGA and GTEx): Xena Browser</h1>
+<div id="examine-expression-across-tissues-xena-browser" class="section level1" number="5">
+<h1><span class="header-section-number">5</span> Examine expression
+across tissues: Xena Browser</h1>
 <p>Expression analysis across healthy and cancer tissues is crucial for
 assessing target specificity and potential off-target effects. The UCSC
 Xena Browser provides access to uniformly processed TCGA (cancer) and
 GTEx (normal tissue) expression data.</p>
 <p><strong>Note</strong>: The Xena Browser interface can be challenging
 to navigate for new users. While the following workflow provides basic
-functionality, we strongly recommend utilizing computational approaches
-for more comprehensive and reliable expression analysis (refer to the
-coding vignette for advanced methods).</p>
+functionality, expression data are also available through our
+interactive application, <a href="https://transcript-explorer-app.onrender.com/">Transcript
+Explorer</a>, which presents isoform-level expression alongside topology
+and localisation results. For more comprehensive and reproducible
+analysis, we recommend the computational approaches described in the
+coding vignette.</p>
 <p><strong>Step 1: Access the Xena Browser</strong></p>
 <ul>
 <li>Go to <a href="https://xena.ucsc.edu/" class="uri">https://xena.ucsc.edu/</a></li>
@@ -1751,8 +1758,8 @@ and normal tissues.
 the underlying data as TSV files for further analysis (top right of the
 page)</p>
 <div id="transcript-level-expression-analysis" class="section level2" number="5.1">
-<h2><span class="header-section-number">5.1</span> Transcript-Level
-Expression Analysis</h2>
+<h2><span class="header-section-number">5.1</span> Transcript-level
+expression analysis</h2>
 <p>For isoform-specific expression analysis:</p>
 <ul>
 <li>Go to the transcript-dedicated section: <a href="https://xenabrowser.net/transcripts/" class="uri">https://xenabrowser.net/transcripts/</a></li>
@@ -1771,9 +1778,9 @@ across cancer and normal tissues.
 </div>
 </div>
 </div>
-<div id="investigate-membrane-topology-deeptmhmm" class="section level1" number="6">
-<h1><span class="header-section-number">6</span> Investigate Membrane
-Topology: DeepTMHMM</h1>
+<div id="predict-membrane-topology-deeptmhmm" class="section level1" number="6">
+<h1><span class="header-section-number">6</span> Predict membrane
+topology: DeepTMHMM</h1>
 <p>Membrane topology prediction is essential for understanding protein
 architecture and identifying accessible extracellular domains for CAR
 targeting. DeepTMHMM provides accurate predictions for both α-helical
@@ -1842,17 +1849,21 @@ user manual</a>.</p>
 <!-- ```{r, fig.cap="Job summary showing distribution of protein types and structural regions across analyzed sequences.", out.width="25%"} -->
 <!-- knitr::include_graphics("deeptmhmm1.png") -->
 <!-- ``` -->
+<p>As noted above, topology, localisation, and expression results can be
+explored together in <a href="https://transcript-explorer-app.onrender.com/">Transcript
+Explorer</a>, which avoids having to combine these outputs manually
+across isoforms.</p>
 </div>
-<div id="investigate-the-3d-structure-pdb-or-alphafold3" class="section level1" number="7">
-<h1><span class="header-section-number">7</span> Investigate the 3D
-Structure: PDB or AlphaFold3</h1>
+<div id="examine-the-3d-structure-pdb-and-alphafold-3" class="section level1" number="7">
+<h1><span class="header-section-number">7</span> Examine the 3D
+structure: PDB and AlphaFold 3</h1>
 <p>Three-dimensional structural analysis provides crucial insights into
 epitope accessibility, surface exposure, and potential binding sites. We
 examine both experimental structures (PDB) and computational predictions
 (AlphaFold3).</p>
-<div id="finding-experimental-structures-in-the-protein-data-bank-pdb" class="section level2" number="7.1">
-<h2><span class="header-section-number">7.1</span> Finding Experimental
-Structures in the Protein Data Bank (PDB)</h2>
+<div id="find-experimental-structures-protein-data-bank-pdb" class="section level2" number="7.1">
+<h2><span class="header-section-number">7.1</span> Find experimental
+structures: Protein Data Bank (PDB)</h2>
 <p><strong>Step 1: Access the RCSB PDB</strong></p>
 <ul>
 <li>Go to <a href="https://www.rcsb.org/" class="uri">https://www.rcsb.org/</a></li>
@@ -1905,9 +1916,9 @@ Example PDB structure showing antibody-bound complex.
 </p>
 </div>
 </div>
-<div id="predicting-structures-with-alphafold3" class="section level2" number="7.2">
-<h2><span class="header-section-number">7.2</span> Predicting Structures
-with AlphaFold3</h2>
+<div id="predict-structures-alphafold-3" class="section level2" number="7.2">
+<h2><span class="header-section-number">7.2</span> Predict structures:
+AlphaFold 3</h2>
 <p>For isoforms or complete proteins lacking experimental structures,
 AlphaFold3 provides highly accurate computational predictions.</p>
 <p>AlphaFold3 uses advanced deep learning architecture combining
@@ -1941,7 +1952,7 @@ format - For CAR-T analysis, you can predict: - Individual protein
 isoforms - Protein-protein complexes, for example the protein of
 interest bound to an antibody that could be used as part of the CAR on
 the T-cell - Click “Continue and preview job”</p>
-<p><strong>Step 5: Interpret AlphaFold3 results</strong></p>
+<p><strong>Step 3: Interpret AlphaFold3 results</strong></p>
 <p>For comprehensive understanding of confidence scores (pLDDT),
 predicted aligned error (PAE), and structural interpretation, refer to
 the <a href="https://alphafold.ebi.ac.uk/faq">AlphaFold
@@ -1965,9 +1976,9 @@ and quality metrics.
 <!--   - **>5 Å**: High uncertainty in relative positioning -->
 </div>
 </div>
-<div id="multiple-sequence-alignment" class="section level1" number="8">
-<h1><span class="header-section-number">8</span> Multiple Sequence
-Alignment</h1>
+<div id="align-isoform-sequences-clustal-omega-or-muscle" class="section level1" number="8">
+<h1><span class="header-section-number">8</span> Align isoform
+sequences: Clustal Omega or MUSCLE</h1>
 <p>Multiple sequence alignment (MSA) is a critical step that allows
 comparison of protein sequences across isoforms to understand structural
 and functional conservation. This analysis is essential for determining
@@ -1992,10 +2003,9 @@ affect the epitope’s accessibility and presentation</li>
 the target epitope in accessible regions</li>
 </ul>
 <p><strong>Recommended Tools</strong>: Use online MSA tools such as <a href="https://www.ebi.ac.uk/jdispatcher/msa/clustalo?stype=protein">Clustal
-Omega</a> or <a href="https://www.ebi.ac.uk/jdispatcher/msa/muscle?reJobId=muscle-I20250910-125035-0115-16449492-p1m&amp;format=clw&amp;tree=none&amp;stype=protein">MUSCLE</a>
-to align your protein isoforms. Analyze the alignment in conjunction
-with your topology predictions to identify the most suitable target
-variants.</p>
+Omega</a> or <a href="https://www.ebi.ac.uk/jdispatcher/msa/muscle">MUSCLE</a> to align
+your protein isoforms. Analyze the alignment in conjunction with your
+topology predictions to identify the most suitable target variants.</p>
 <p>For computational MSA approaches and advanced analysis methods, refer
 to the coding vignette.</p>
 <div class="figure">
@@ -2005,9 +2015,9 @@ Multiple sequence alignment of ERBB2 protein isoforms using MUSCLE.
 </p>
 </div>
 </div>
-<div id="epitope-identification-and-validation" class="section level1" number="9">
-<h1><span class="header-section-number">9</span> Epitope Identification
-and Validation</h1>
+<div id="identify-and-validate-the-epitope" class="section level1" number="9">
+<h1><span class="header-section-number">9</span> Identify and validate
+the epitope</h1>
 <p>The goal of this workflow is to verify whether a specific epitope
 represents a suitable CAR-T target based on the comprehensive analyses
 performed in previous steps. To conduct this validation, you first need
