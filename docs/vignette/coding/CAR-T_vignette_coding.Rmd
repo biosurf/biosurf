@@ -50,7 +50,9 @@ Download protein sequences for all HER2 isoforms from Ensembl (GRCh38, release 1
 ```{r retrieve_sequences, eval=TRUE}
 
 # Connect to Ensembl
-ensembl <- useEnsembl(biomart = "genes", dataset = "hsapiens_gene_ensembl")
+ensembl <- useEnsembl(biomart = "genes", 
+                      dataset = "hsapiens_gene_ensembl",
+                      version = 115)
 
 # Get protein-coding ERBB2 transcripts
 get_gene_transcripts <- function(gene_symbol, mart) {
@@ -197,6 +199,7 @@ keep_indices <- sequence_names_clean %in% her2_available_transcripts
 her2_sequences_filtered <- her2_sequences_all[keep_indices]
 
 cat("Sequences with expression data:", length(her2_sequences_filtered), "\n")
+her2_sequences_filtered
 ```
 
 ## Step 4: Export for External Tools
