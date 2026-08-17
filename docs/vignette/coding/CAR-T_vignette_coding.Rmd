@@ -26,6 +26,7 @@ This vignette exemplifies a comprehensive computational workflow for CAR-T targe
 ## Required Packages
 
 ```{r load_packages, eval=TRUE}
+rm(list = ls())
 library(Biostrings)
 library(bio3d)
 library(biomaRt)
@@ -45,126 +46,54 @@ theme_set(theme_light())
 
 ## Step 1: Retrieve Isoform Sequences
 
-Download protein sequences for all HER2 isoforms from Ensembl (GRCh38, release 115). We retrieve sequences for all protein-coding transcripts to ensure comprehensive coverage.
+Download protein sequences for all HER2 isoforms from Ensembl release 81, which corresponds to GENCODE v23 - the annotation used for the TCGA/GTEx expression data. Matching the annotation versions ensures that every isoform retrieved here has corresponding expression data.
 
 ```{r retrieve_sequences, eval=TRUE}
+gencode_v23 <- readAAStringSet("data/gencode.v23.pc_translations.fa.gz") # protein coding transcripts only
+length(gencode_v23)
 
-# Connect to Ensembl
-ensembl <- useEnsembl(biomart = "genes", 
-                      dataset = "hsapiens_gene_ensembl",
-                      version = 115)
+her2_sequences_all <- gencode_v23[str_detect(names(gencode_v23), "\\|ERBB2\\|")]
+length(her2_sequences_all)
+names(her2_sequences_all)[1]   # check the header format before splitting
+# Keep the transcript ID (field 2) and drop the version suffix
+names(her2_sequences_all) <- str_split_i(names(her2_sequences_all), "\\|", 2) %>%
+  str_remove("\\..*")
 
-# Get protein-coding ERBB2 transcripts
-get_gene_transcripts <- function(gene_symbol, mart) {
-  getBM(
-    attributes = c("ensembl_gene_id", "ensembl_transcript_id",
-                   "transcript_biotype", "transcript_length"),
-    filters = "hgnc_symbol",
-    values = gene_symbol,
-    mart = mart
-  ) %>%
-    filter(transcript_biotype == "protein_coding") %>%
-    arrange(desc(transcript_length))
-}
+names(her2_sequences_all)
 
-her2_transcripts <- get_gene_transcripts("ERBB2", ensembl)
-
-# Retrieve protein sequences
-get_protein_sequences <- function(transcript_ids, mart) {
-  seqs <- getBM(
-    attributes = c("ensembl_transcript_id", "peptide"),
-    filters = "ensembl_transcript_id",
-    values = transcript_ids,
-    mart = mart
-  )
-
-  sequences <- AAStringSet(seqs$peptide)
-  names(sequences) <- seqs$ensembl_transcript_id
-  sequences[width(sequences) > 0]  # Remove empty sequences
-}
-
-her2_sequences_all <- get_protein_sequences(her2_transcripts$ensembl_transcript_id, ensembl)
-# saveRDS(her2_sequences_all, "cartcontent/results/HER2_analysis/her2_sequences_all.rds")
+# saveRDS(her2_sequences_all, "results/HER2_analysis/her2_sequences_all.rds")
 print(her2_sequences_all)
 ```
-
-<!-- ```{r} -->
-<!-- # Get all protein-coding transcripts for ERBB2 with their sequences -->
-<!-- get_all_transcripts_rest <- function(gene_symbol) { -->
-<!--   # Step 1: get all transcripts for the gene -->
-<!--   url <- paste0("https://rest.ensembl.org/lookup/symbol/homo_sapiens/", gene_symbol, -->
-<!--                 "?expand=1&content-type=application/json") -->
-<!--   res <- GET(url) -->
-<!--   gene_data <- fromJSON(content(res, as = "text", encoding = "UTF-8")) -->
-
-<!--   transcripts <- as_tibble(gene_data$Transcript) %>% -->
-<!--     filter(biotype == "protein_coding") %>% -->
-<!--     arrange(desc(length)) %>% -->
-<!--     pull(id) -->
-
-<!--   cat("Found", length(transcripts), "protein-coding transcripts for", gene_symbol, "\n") -->
-
-<!--   # Step 2: fetch protein sequence for each transcript -->
-<!--   sequences <- map(transcripts, function(tid) { -->
-<!--     seq_url <- paste0("https://rest.ensembl.org/sequence/id/", tid, -->
-<!--                       "?type=protein&content-type=application/json") -->
-<!--     seq_res <- GET(seq_url) -->
-<!--     seq_data <- fromJSON(content(seq_res, as = "text", encoding = "UTF-8")) -->
-
-<!--     # Returns NULL if no protein sequence (non-coding slipping through) -->
-<!--     if (!is.null(seq_data$seq) && nchar(seq_data$seq) > 0) { -->
-<!--       return(list(transcript_id = tid, peptide = seq_data$seq)) -->
-<!--     } -->
-<!--     return(NULL) -->
-<!--   }) -->
-
-<!--   sequences <- compact(sequences)  # remove NULLs -->
-
-<!--   aa_set <- AAStringSet(map_chr(sequences, "peptide")) -->
-<!--   names(aa_set) <- map_chr(sequences, "transcript_id") -->
-<!--   aa_set -->
-<!-- } -->
-
-<!-- her2_sequences_all <- get_all_transcripts_rest("ERBB2") -->
-
-<!-- saveRDS(her2_sequences_all, "../../results/HER2_analysis/her2_sequences_all.rds") -->
-<!-- print(her2_sequences_all) -->
-<!-- ``` -->
-
-
 ## Step 2: Download Expression Data
 
-We use pre-processed TCGA/GTEx expression data from Xena Browser. This dataset provides transcript-level expression across cancer and normal tissues. Note: Ensembl's September 2025 update added ~120,000 new transcripts not yet reflected in available expression databases, so some isoforms are absent from the expression data. 
+We use pre-processed TCGA/GTEx expression data from Xena Browser. This dataset provides transcript-level expression across cancer and normal tissues. 
 Link to dataset: https://xenabrowser.net/datapages/?dataset=TcgaTargetGtex_rsem_isoform_tpm&host=https%3A%2F%2Ftoil.xenahubs.net&removeHub=https%3A%2F%2Fxena.treehouse.gi.ucsc.edu%3A443 
 
 ```{r download_expression, eval=FALSE}
 # run on HPC
 # File paths
-expr_file <- "data/TcgaTargetGtex_rsem_isoform_tpm.gz"
+
+expr_file     <- "data/TcgaTargetGtex_rsem_isoform_tpm.gz"
 filtered_file <- "results/her2_isoforms_filtered.txt"
-output_rds <- "results/her2_expr_filtered.rds"
+output_rds    <- "results/her2_expr_filtered.rds"
 
-# HER2 transcripts to extract
-her2_transcripts <- names(her2_sequences_all)
+# HER2 transcripts from GENCODE v23, base IDs (version stripped so the
+# match is robust to version differences between GENCODE and Xena)
+her2_transcripts <- str_remove(names(her2_sequences_all), "\\..*")
+pattern <- paste0("^(", paste(her2_transcripts, collapse = "|"), ")\\.")
 
-# Filter expression file line-by-line (efficient for large files)
 con <- gzfile(expr_file, "r")
 header <- readLines(con, n = 1)
 writeLines(header, filtered_file)
 
-line_count <- 0
 matched_count <- 0
 
 while (TRUE) {
   lines <- readLines(con, n = 1000)
   if (length(lines) == 0) break
-  
-  line_count <- line_count + length(lines)
-  
-  # Extract HER2 transcript lines
-  pattern <- paste0("^(", paste(her2_transcripts, collapse = "|"), ")(\\.|\\t)")
+
   matching_lines <- grep(pattern, lines, value = TRUE)
-  
+
   if (length(matching_lines) > 0) {
     write(matching_lines, file = filtered_file, append = TRUE)
     matched_count <- matched_count + length(matching_lines)
@@ -173,30 +102,34 @@ while (TRUE) {
 
 close(con)
 
-# Read filtered data and save as RDS
+cat("Transcripts matched:", matched_count, "of", length(her2_transcripts), "\n")
+
 her2_expr <- read_tsv(filtered_file, show_col_types = FALSE)
 saveRDS(her2_expr, output_rds)
 ```
 
-## Step 3: Identify Available Transcripts
+## Step 3: Confirm expression data coverage
 
-Identify which HER2 isoforms have expression data and filter sequences accordingly.
+Because the isoform sequences and the expression matrix derive from the same annotation, all protein-coding HER2 transcripts have corresponding expression data and none are lost at this step. Note that version suffixes can still differ between the two sources for the same transcript (for example, ENST00000269571.4 in the GENCODE FASTA against ENST00000269571.9 in the Xena matrix), so matching is performed on the base transcript identifier.
 
-```{r identify_transcripts, eval=TRUE}
+This check is retained because it matters when applying the workflow to other targets: if the sequence and expression annotations differ, isoforms present in one but not the other would be silently dropped, and it is worth knowing which and how many.
+
+```{r data_coverage_check, eval=TRUE}
 # Load pre-filtered expression data
-
 her2_expr <- readRDS("results/HER2_analysis/her2_expr_filtered.rds")
 
-# Extract transcript IDs (remove version numbers)
-her2_available_transcripts <- her2_expr %>% 
-  mutate(transcript_clean = str_remove(sample, "\\..*")) %>%
-  pull(transcript_clean) %>%
-  unique()
+# Version suffixes can differ between GENCODE and Xena for the same
+# transcript, so match on base IDs
+her2_available_transcripts <- str_remove(her2_expr$sample, "\\..*") %>% unique()
+sequence_names_clean <- str_remove(names(her2_sequences_all), "\\..*")
+
+# Confirm nothing is lost — should return character(0)
+missing <- setdiff(sequence_names_clean, her2_available_transcripts)
+cat("Isoforms without expression data:", length(missing), "\n")
+if (length(missing) > 0) print(missing)
 
 # Filter sequences to those with expression data
-sequence_names_clean <- str_remove(names(her2_sequences_all), "\\..*")
-keep_indices <- sequence_names_clean %in% her2_available_transcripts
-her2_sequences_filtered <- her2_sequences_all[keep_indices]
+her2_sequences_filtered <- her2_sequences_all[sequence_names_clean %in% her2_available_transcripts]
 
 cat("Sequences with expression data:", length(her2_sequences_filtered), "\n")
 her2_sequences_filtered
@@ -208,6 +141,7 @@ Save sequences in FASTA format for external prediction tools (DeepLoc2 for subce
 
 ```{r export_fasta, eval=FALSE}
 fasta_file <- "data/her2_isoforms_filtered.fasta"
+
 writeXStringSet(her2_sequences_filtered, filepath = fasta_file)
 
 cat("✓ FASTA saved:", fasta_file, "\n\n")
@@ -237,7 +171,7 @@ her2_aligned <- readAAStringSet(temp_output)
 unlink(c(temp_input, temp_output))
 
 cat("Alignment width:", unique(width(her2_aligned)), "positions\n")
-# writeXStringSet(her2_aligned, "../../results/HER2_analysis/her2_aligned_mafft.fasta")
+# writeXStringSet(her2_aligned, "results/HER2_analysis/her2_aligned_mafft.fasta")
 ```
 
 ## Step 6: Import and Process Predictions
@@ -409,13 +343,18 @@ epitope_mapping <- map_epitopes_from_alignment(
   epitope_pos = epitope_positions
 )
 
-# Summarize epitope retention
+# Summarize epitope retention (including isoforms with no retained positions)
 epitope_summary <- epitope_mapping %>%
   group_by(transcript_id, epitope) %>%
   summarise(n_positions = n(), .groups = "drop") %>%
+  complete(
+    transcript_id = names(her2_sequences_filtered),
+    epitope = c("P", "T"),
+    fill = list(n_positions = 0)
+  ) %>%
   pivot_wider(names_from = epitope, values_from = n_positions, values_fill = 0)
 
-print(epitope_summary)
+print(epitope_summary, n = Inf)
 ```
 
 ## Step 7: Visualize Integrated Results
@@ -424,18 +363,27 @@ Create comprehensive visualization combining subcellular localization (DeepLoc2)
 
 ```{r visualize_integrated, eval=TRUE, fig.width=20, fig.height=8}
 # Define isoform display order
+# ENST00000578373 and ENST00000582648 excluded: annotated as
+# nonsense-mediated decay in GENCODE v23
 transcript_order <- c(
-  "ENST00000580074",
+  # No epitope positions retained
   "ENST00000578709",
-  "ENST00000584601",
-  "ENST00000584450",
-  "ENST00000584014",
+  "ENST00000584099",
+  # Partial retention
+  "ENST00000580074",
   "ENST00000582818",
-  "ENST00000578502",  # Longest
-  "ENST00000578199",  # Secreted
-  "ENST00000445658",  # Truncated
-  "ENST00000269571"   # Canonical
+  "ENST00000578502",
+  "ENST00000445658",
+  # Full retention
+  "ENST00000406381",
+  "ENST00000541774",
+  "ENST00000578199",
+  "ENST00000584450",
+  "ENST00000584601",
+  "ENST00000269571"   # canonical
 )
+
+
 
 # ===== DeepLoc2 Heatmap =====
 localization_cols <- c("Cell membrane", "Cytoplasm", "Endoplasmic reticulum",
@@ -443,6 +391,7 @@ localization_cols <- c("Cell membrane", "Cytoplasm", "Endoplasmic reticulum",
                        "Mitochondrion", "Nucleus", "Peroxisome", "Plastid")
 
 plot_data_combined <- deeploc_filtered %>%
+  filter(Protein_ID %in% transcript_order) %>%
   mutate(Protein_ID = factor(Protein_ID, levels = transcript_order)) %>%
   dplyr::select(Protein_ID, all_of(localization_cols)) %>%
   pivot_longer(cols = -Protein_ID, names_to = "localization", values_to = "probability")
@@ -480,7 +429,8 @@ plot_topology_with_epitopes <- function(aligned_segments, epitope_data, transcri
   epitope_colors <- c("P" = "#55a630", "T" = "#ff5d8f")
   
   aligned_segments <- aligned_segments %>%
-    mutate(transcript_id = factor(transcript_id, levels = transcript_order))
+  filter(transcript_id %in% transcript_order) %>%
+  mutate(transcript_id = factor(transcript_id, levels = transcript_order))
   
   # Base topology plot
   p <- ggplot(aligned_segments, aes(x = position, y = transcript_id, fill = topology_type)) +
@@ -502,7 +452,8 @@ plot_topology_with_epitopes <- function(aligned_segments, epitope_data, transcri
   # Add epitope overlay
   if(!is.null(epitope_data) && nrow(epitope_data) > 0) {
     epitope_data <- epitope_data %>%
-      mutate(transcript_id = factor(transcript_id, levels = transcript_order))
+  filter(transcript_id %in% transcript_order) %>%
+  mutate(transcript_id = factor(transcript_id, levels = transcript_order))
     
     p <- p +
       new_scale_fill() +
@@ -528,7 +479,7 @@ combined_plot <- deeploc_heatmap + topology_plot +
 print(combined_plot)
 
 # ggsave("results/HER2_analysis/figures_paper2026/her2_localization_topology_epitopes.pdf",
-#        combined_plot, width = 20, height = 8)
+#         combined_plot, width = 20, height = 8)
 ```
 
 # Phase 3: Expression Analysis
@@ -538,10 +489,15 @@ print(combined_plot)
 Filter to targetable isoforms (membrane-bound with retained epitopes) and merge with tissue annotations from TCGA/GTEx.
 
 ```{r prepare_expression, eval=TRUE}
-# Targetable isoforms based on topology and epitope analysis
-targetable_isoforms <- c("ENST00000269571", "ENST00000584601", "ENST00000584450", 
-                         "ENST00000584014", "ENST00000578502", "ENST00000578199", 
-                         "ENST00000445658", "ENST00000582818")
+# Targetable isoforms: those retaining at least one complete epitope
+# (22 positions for pertuzumab, 22 for trastuzumab)
+targetable_isoforms <- epitope_summary %>%
+  filter(P == 22 | T == 22) %>%
+  pull(transcript_id) %>%
+  as.character()
+
+cat("Targetable isoforms:", length(targetable_isoforms), "\n")
+print(targetable_isoforms)
 
 # Load tissue annotations
 phenotype <- read_tsv("data/HER2_TCGA_GTEX_category_2026.txt", show_col_types = FALSE) %>%
@@ -689,6 +645,50 @@ print(expression_plot)
 # ggsave("results/HER2_analysis/figures_paper2026/her2_expression_gtex_tcga.pdf",
 #        expression_plot, width = 16, height = 8)
 ```
+
+<!-- ```{r} -->
+<!-- to_pymol_resi <- function(x) { -->
+<!--   s <- sort(x) -->
+<!--   grp <- cumsum(c(1, diff(s) != 1)) -->
+<!--   split(s, grp) %>% -->
+<!--     map_chr(~ if (length(.x) == 1) as.character(.x) else paste0(min(.x), "-", max(.x))) %>% -->
+<!--     paste(collapse = "+") -->
+<!-- } -->
+
+<!-- epitope_pymol <- map_dfr(names(her2_aligned), function(tid) { -->
+<!--   aa <- strsplit(as.character(her2_aligned[[tid]]), "")[[1]] -->
+<!--   own <- cumsum(aa != "-") -->
+<!--   own[aa == "-"] <- NA -->
+<!--   tibble(transcript_id = tid, position = seq_along(aa), own_resi = own) -->
+<!-- }) %>% -->
+<!--   inner_join(epitope_mapping, by = c("transcript_id", "position")) %>% -->
+<!--   filter(transcript_id %in% targetable_isoforms) %>% -->
+<!--   group_by(transcript_id, epitope) %>% -->
+<!--   summarise(resi = to_pymol_resi(own_resi), n = n(), .groups = "drop") -->
+
+<!-- print(epitope_pymol, n = Inf) -->
+
+<!-- canonical <- her2_sequences_filtered[["ENST00000269571"]] -->
+<!-- frag      <- her2_sequences_filtered[["ENST00000582818"]] -->
+
+<!-- canon_aa <- strsplit(as.character(canonical), "")[[1]] -->
+<!-- frag_aa  <- strsplit(as.character(frag), "")[[1]] -->
+
+<!-- canon_pos <- c(580:582, 593:595, 610:625) -->
+<!-- new_pos   <- c(20:22, 33:35, 50:65) -->
+<!-- old_pos   <- c(19:21, 32:34, 49:64) -->
+
+<!-- tibble( -->
+<!--   canonical_pos = canon_pos, -->
+<!--   canonical_aa  = canon_aa[canon_pos], -->
+<!--   new_aa        = frag_aa[new_pos], -->
+<!--   old_aa        = frag_aa[old_pos] -->
+<!-- ) %>% -->
+<!--   mutate(new_match = canonical_aa == new_aa, -->
+<!--          old_match = canonical_aa == old_aa) %>% -->
+<!--   print(n = Inf) -->
+<!-- ``` -->
+
 
 ## Step 10: Off-target binding assessment
 
