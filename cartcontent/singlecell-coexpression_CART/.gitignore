@@ -1,0 +1,18 @@
+# Large raw/processed data live outside the repo (see "Data availability" in README.md)
+*.h5
+*.rds
+*.RData
+*.idx
+*.bam
+*.fastq
+*.fastq.gz
+# guard against accidental commit of huge matrices
+**/gene_*_matrix.csv
+**/transcript_abundance_*_no_version.tsv
+# generated run logs
+outputs/logs/
+# scratch / editor
+.Rhistory
+.RData
+*~
+*.tmp

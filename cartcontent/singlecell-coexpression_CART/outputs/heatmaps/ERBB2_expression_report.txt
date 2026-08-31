@@ -1,0 +1,24 @@
+==============================================================================
+  ERBB2 (HER2) Isoform Expression Report
+==============================================================================
+
+Metric                                                                                                                                                                                                         Glioblastoma  Stomach Adenocarcinoma       Breast Cancer
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- 
+Number of patients (unique labels)                                                                                                                                                                                        4                   3                  10
+Number of cells (total)                                                                                                                                                                                                 913                  60                 171
+Number of cells with detectable HER2 (>=1 transcript above threshold)                                                                                                                                                   253                  36                 158
+Number of cells with no detectable HER2                                                                                                                                                                                 660                  24                  13
+% of ALL cells: non-detectable HER2 [no transcript above threshold; may reflect true absence, sub-detection expression, or technical dropout]                                                                         72.29                  40                 7.6
+% of HER2+ cells: >=1 membrane epi+ isoform (Pertuzumab) [cells expressing at least one membrane-localised isoform containing the pertuzumab epitope — in principle targetable]                                     39.92               19.44               89.87
+% of HER2+ cells: secreted epi+ only (Pertuzumab) [cells where all detected isoforms are secreted and epitope-containing — may act as decoy / antigen sink, not directly targetable on cell surface]                57.71               66.67                8.23
+% of HER2+ cells: non-targetable only (Pertuzumab) [cells where all detected isoforms lack the pertuzumab epitope or have non-membrane/non-secreted localisation — not targetable by pertuzumab]                     2.37               13.89                 1.9
+% of HER2+ cells: >=1 membrane epi+ isoform (Trastuzumab) [cells expressing at least one membrane-localised isoform containing the trastuzumab epitope — in principle targetable]                                   43.48               27.78               93.67
+% of HER2+ cells: secreted epi+ only (Trastuzumab) [cells where all detected isoforms are secreted and epitope-containing — may act as decoy / antigen sink, not directly targetable on cell surface]                 0.4                2.78                1.27
+% of HER2+ cells: non-targetable only (Trastuzumab) [cells where all detected isoforms lack the trastuzumab epitope or have non-membrane/non-secreted localisation — not targetable by trastuzumab]                 56.13               69.44                5.06
+
+Note: 'only secreted epi+' = cell expresses secreted epitope-containing
+      isoforms but NO membrane epitope-containing isoforms for that drug.
+      'non-targetable only' = cell expresses ERBB2 but only through
+      isoforms lacking the drug epitope or not membrane/secreted.
+      '% non-detectable HER2' is drug-independent (no ERBB2 transcripts).
+==============================================================================

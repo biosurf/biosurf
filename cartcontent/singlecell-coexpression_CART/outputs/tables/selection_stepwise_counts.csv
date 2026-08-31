@@ -1,0 +1,13 @@
+dataset,step,criterion,n_cells,n_samples
+GSE84465,0_quantified,kallisto-quantified & QC-evaluated,3589,4
+GSE84465,1_pass_QC,">=200 genes, mito<=15%, depth>=5th pct (QC 'After')",3372,4
+GSE84465,2_primary_tumor,tissue == Tumor,2178,4
+GSE84465,3_malignant_final,cell_type == Neoplastic,913,4
+GSE158631,0_quantified,kallisto-quantified & QC-evaluated,94,3
+GSE158631,1_pass_QC,">=200 genes, mito<=15%, depth>=5th pct (QC 'After')",89,3
+GSE158631,2_primary_tumor,source_name == tumor tissue,60,3
+GSE158631,3_malignant_final,N/A - no per-cell malignancy annotation (tissue-level only),60,3
+GSE75688,0_quantified,kallisto-quantified & QC-evaluated,563,11
+GSE75688,1_pass_QC,">=200 genes, mito<=15%, depth>=5th pct (QC 'After')",385,11
+GSE75688,2_primary_tumor,site == primary,293,11
+GSE75688,3_malignant_final,sample_type==SC & inferred-CNV==Tumor & not BC09_Re,171,10
