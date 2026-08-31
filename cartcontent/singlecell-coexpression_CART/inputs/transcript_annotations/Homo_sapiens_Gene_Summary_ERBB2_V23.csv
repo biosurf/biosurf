@@ -1,0 +1,23 @@
+Transcript ID,Name,bp,Protein,Translation ID,Biotype,CCDS,UniProt Match,RefSeq Match,Flags
+ENST00000583038.5,ERBB2-010,4930,No protein,-,retained_intron,-,-,-,
+ENST00000584601.5,ERBB2-001,4792,1225aa,ENSP00000462438.1,protein_coding,CCDS45667.1,-,-,"basic, CCDS"
+ENST00000406381.6,ERBB2-201,4564,1225aa,ENSP00000385185.2,protein_coding,CCDS45667.1,-,-,"basic, CCDS"
+ENST00000269571.9,ERBB2-008,4545,1255aa,ENSP00000269571.4,protein_coding,CCDS32642.1,-,-,"basic, appris_principal_1, CCDS"
+ENST00000578373.5,ERBB2-007,4523,90aa,ENSP00000463427.1,nonsense_mediated_decay,-,-,-,
+ENST00000541774.5,ERBB2-202,4341,1240aa,ENSP00000446466.1,protein_coding,CCDS74052.1,-,-,"basic, CCDS"
+ENST00000584450.5,ERBB2-005,3730,1055aa,ENSP00000463714.1,protein_coding,CCDS77016.1,-,-,"basic, exp_conf, CCDS"
+ENST00000445658.6,ERBB2-004,3238,979aa,ENSP00000404047.2,protein_coding,-,-,-,basic
+ENST00000578199.5,ERBB2-003,2526,603aa,ENSP00000462808.1,protein_coding,CCDS77017.1,-,-,"basic, CCDS"
+ENST00000582788.5,ERBB2-006,2004,No protein,-,retained_intron,-,-,-,
+ENST00000584908.5,ERBB2-009,1316,No protein,-,retained_intron,-,-,-,
+ENST00000582648.5,ERBB2-011,1013,96aa,ENSP00000462024.1,nonsense_mediated_decay,-,-,-,
+ENST00000578630.1,ERBB2-016,874,No protein,-,retained_intron,-,-,-,
+ENST00000584014.5,ERBB2-002,849,No protein,-,retained_intron,-,-,-,
+ENST00000580074.1,ERBB2-018,754,251aa,ENSP00000463002.1,protein_coding,-,-,-,"mRNA_start_NF, mRNA_end_NF, cds_start_NF, cds_end_NF"
+ENST00000584684.1,ERBB2-017,649,No protein,-,retained_intron,-,-,-,
+ENST00000584099.1,ERBB2-013,583,139aa,ENSP00000462270.1,protein_coding,-,-,-,"alternative_5_UTR, mRNA_end_NF, cds_end_NF"
+ENST00000578709.5,ERBB2-012,559,102aa,ENSP00000463719.1,protein_coding,-,-,-,"alternative_5_UTR, mRNA_end_NF, cds_end_NF"
+ENST00000582818.5,ERBB2-019,529,177aa,ENSP00000464252.1,protein_coding,-,-,-,"mRNA_start_NF, mRNA_end_NF, cds_start_NF, cds_end_NF"
+ENST00000584888.1,ERBB2-020,500,No protein,-,processed_transcript,-,-,-,
+ENST00000578502.1,ERBB2-015,497,166aa,ENSP00000464420.1,protein_coding,-,-,-,"mRNA_start_NF, mRNA_end_NF, cds_start_NF, cds_end_NF"
+ENST00000583391.1,ERBB2-014,465,No protein,-,retained_intron,-,-,-,mRNA_end_NF
